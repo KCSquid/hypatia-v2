@@ -1,0 +1,52 @@
+/**
+ * Convert any Hypatia export (v0, v1, v2) to the current v2 format.
+ *
+ *   pnpm convert <in.json> [out.json]
+ *
+ * Without out.json the result is written next to the input as
+ * <name>.v2.json. A file holding several pages is written as a backup
+ * ({ pages: [...] }); a single page as { page: {...} }.
+ */
+import { readFileSync, writeFileSync } from "node:fs";
+import { basename, dirname, extname, join, resolve } from "node:path";
+import { MigrationError, exportAll, exportPage, migrate } from "../src/format/migrate";
+
+function main(argv: string[]): number {
+  const [input, output] = argv;
+  if (!input || input === "-h" || input === "--help") {
+    console.log("Usage: pnpm convert <in.json> [out.json]");
+    return input ? 0 : 1;
+  }
+  const inPath = resolve(input);
+  const outPath = output
+    ? resolve(output)
+    : join(dirname(inPath), `${basename(inPath, extname(inPath))}.v2.json`);
+
+  let json: unknown;
+  try {
+    json = JSON.parse(readFileSync(inPath, "utf8"));
+  } catch (e) {
+    console.error(`Could not read ${inPath} as JSON: ${(e as Error).message}`);
+    return 1;
+  }
+
+  try {
+    const pages = migrate(json);
+    const file = pages.length === 1 ? exportPage(pages[0]) : exportAll(pages);
+    writeFileSync(outPath, JSON.stringify(file, null, 2) + "\n", "utf8");
+    for (const p of pages) {
+      const lines = p.blocks.reduce((n, b) => n + (b.kind === "math" ? b.lines.length : 0), 0);
+      console.log(`✓ "${p.title}": ${p.blocks.length} blocks, ${lines} math lines`);
+    }
+    console.log(`Wrote ${outPath}`);
+    return 0;
+  } catch (e) {
+    if (e instanceof MigrationError) {
+      console.error(e.message);
+      return 1;
+    }
+    throw e;
+  }
+}
+
+process.exit(main(process.argv.slice(2)));

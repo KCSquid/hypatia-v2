@@ -1,0 +1,1080 @@
+{
+  "id": "page_1796499704951",
+  "title": "Lots of Trigonometric Identities",
+  "createdAt": 1796499704951,
+  "updatedAt": 1796605400611,
+  "blocks": [
+    {
+      "id": "block_1796499704951",
+      "type": "math",
+      "latex": "",
+      "lines": [
+        {
+          "id": "line_1796499704951",
+          "latex": "\\sin x\\tan x=\\sec x-\\cos x"
+        },
+        {
+          "id": "line_1796499750017",
+          "latex": "\\sin x\\left.\\left(\\frac{\\sin x}{\\cos x}\\right)\\right.=\\frac{1}{\\cos x}-\\cos x"
+        },
+        {
+          "id": "line_1796499799907",
+          "latex": "\\frac{\\sin^2x}{\\cos x}=\\frac{1}{\\cos x}-\\frac{\\cos^2x}{\\cos x}"
+        },
+        {
+          "id": "line_1796499827354",
+          "latex": "\\frac{\\sin^2x}{\\cos x}=\\frac{1-\\cos^2x}{\\cos x}"
+        },
+        {
+          "id": "line_1796499844864",
+          "latex": "\\frac{\\sin^2x}{\\cos x}=\\frac{\\sin^2x}{\\cos x}"
+        },
+        {
+          "id": "line_1796499855803",
+          "latex": "LS=RS,QED"
+        }
+      ]
+    },
+    {
+      "id": "block_1796499866791",
+      "type": "math",
+      "latex": "",
+      "lines": [
+        {
+          "id": "line_1796499866791",
+          "latex": "\\cos^4x-\\sin^4x=1-2\\sin^2x"
+        },
+        {
+          "id": "line_1796499886303",
+          "latex": "\\left(\\cos^2x+\\sin^2x\\right)\\left(\\cos^2x-\\sin^2x\\right)=1-\\sin^2x-\\sin^2x"
+        },
+        {
+          "id": "line_1796499928881",
+          "latex": "1\\left(\\cos^2x-\\sin^2x\\right)=\\cos^2x-\\sin^2x"
+        },
+        {
+          "id": "line_1796499965976",
+          "latex": "\\cos^2x-\\sin^2x=\\cos^2x-\\sin^2x"
+        },
+        {
+          "id": "line_1796499972459",
+          "latex": "LS=RS,QED"
+        }
+      ]
+    },
+    {
+      "id": "block_1796500115476",
+      "type": "math",
+      "latex": "",
+      "lines": [
+        {
+          "id": "line_1796500115476",
+          "latex": "\\frac{1}{\\sin^2x}+\\frac{1}{\\cos^2x}=\\frac{1}{\\sin^2x}\\left(\\frac{1}{\\cos^2x}_{}\\right)"
+        },
+        {
+          "id": "line_1796500142909",
+          "latex": "\\frac{\\cos^2x+\\sin^2x}{\\sin^2x\\cos^2x}=\\frac{1}{\\sin^2x\\cos^2x}"
+        },
+        {
+          "id": "line_1796500171151",
+          "latex": "\\frac{1}{\\sin^2x\\cos^2x}=\\frac{1}{\\sin^2x\\cos^2x}"
+        },
+        {
+          "id": "line_1796500182356",
+          "latex": "LS=RS,QED"
+        }
+      ]
+    },
+    {
+      "id": "block_1796500186666",
+      "type": "math",
+      "latex": "",
+      "lines": [
+        {
+          "id": "line_1796500186666",
+          "latex": "\\cos^2x\\cos^2y+\\sin^2x\\sin^2y+\\sin^2x\\cos^2y+\\sin^2y\\cos^2x=1"
+        },
+        {
+          "id": "line_1796500219521",
+          "latex": "\\cos^2x\\left(\\cos^2y+\\sin^2y\\right)+\\sin^2x\\left(\\sin^2y+\\cos^2y\\right)=1"
+        },
+        {
+          "id": "line_1796500287508",
+          "latex": "\\cos^2x\\left(1\\right)+\\sin^2x\\left(1\\right)=1"
+        },
+        {
+          "id": "line_1796500300261",
+          "latex": "LS=RS,QED"
+        }
+      ]
+    },
+    {
+      "id": "block_1796500393416",
+      "type": "math",
+      "latex": "",
+      "lines": [
+        {
+          "id": "line_1796500393416",
+          "latex": "\\sec^2x-\\sec^2y=\\tan^2x-\\tan^2y"
+        },
+        {
+          "id": "line_1796500894267",
+          "latex": "1+\\tan^2x-\\left(1+\\tan^2y\\right)=\\tan^2x-\\tan^2y"
+        },
+        {
+          "id": "line_1796500914400",
+          "latex": "1+\\tan^2x-1-\\tan^2y=\\tan^2x-\\tan^2y"
+        },
+        {
+          "id": "line_1796501067707",
+          "latex": "tan^2x-\\tan^2y=\\tan^2x-\\tan^2y"
+        },
+        {
+          "id": "line_1796501081001",
+          "latex": "LS=RS,QED"
+        }
+      ]
+    },
+    {
+      "id": "block_1796501679043",
+      "type": "math",
+      "latex": "",
+      "lines": [
+        {
+          "id": "line_1796501679043",
+          "latex": "\\frac{\\tan x+\\tan y}{\\frac{1}{\\tan x}+\\frac{1}{\\tan y}}=\\tan x\\tan y"
+        },
+        {
+          "id": "line_1796501818525",
+          "latex": "\\frac{\\tan x+\\tan y}{\\frac{\\tan x+\\tan y}{\\tan x\\tan y}}=\\frac{\\sin x}{\\cos x}\\left(\\frac{\\sin y}{\\cos y}\\right)"
+        },
+        {
+          "id": "line_1796501901873",
+          "latex": "\\frac{\\tan x+\\tan y}{1}\\cdot\\frac{\\tan x\\tan y}{\\tan x+\\tan y}=\\frac{\\sin x\\sin y}{\\cos x\\cos y}"
+        },
+        {
+          "id": "line_1796502709999",
+          "latex": "\\frac{\\tan x\\tan y\\left(\\tan x+\\tan y\\right)}{\\tan x+\\tan y}=\\frac{\\sin x\\sin y}{\\cos x\\cos y}"
+        },
+        {
+          "id": "line_1796502768688",
+          "latex": "\\tan x\\tan y=\\tan x\\tan y"
+        },
+        {
+          "id": "line_1796502785217",
+          "latex": "LS=RS,QED"
+        }
+      ]
+    },
+    {
+      "id": "block_1796504269790",
+      "type": "math",
+      "latex": "",
+      "lines": [
+        {
+          "id": "line_1796504269790",
+          "latex": "\\left(\\sec x-\\cos x\\right)\\left(\\csc x-\\sin x\\right)=\\frac{\\tan x}{1+\\tan^2x}"
+        },
+        {
+          "id": "line_1796504299458",
+          "latex": "\\frac{1}{\\sin x\\cos x}-\\frac{\\sin x}{\\cos x}-\\frac{\\cos x}{\\sin x}+\\sin x\\cos x=\\frac{\\tan x}{\\sec^2x}"
+        },
+        {
+          "id": "line_1796504334734",
+          "latex": "\\frac{1}{\\sin x\\cos x}-\\frac{\\sin^2x+\\cos^2x}{\\sin x\\cos x}+\\sin x\\cos x=\\frac{\\frac{\\sin x}{\\cos x}}{\\frac{1}{\\cos^2x}}"
+        },
+        {
+          "id": "line_1796504340931",
+          "latex": "\\frac{1}{\\sin x\\cos x}-\\frac{1}{\\sin x\\cos x}+\\sin x\\cos x=\\frac{\\sin x}{\\cos x}\\cdot\\cos^2x"
+        },
+        {
+          "id": "line_1796505118109",
+          "latex": "\\sin x\\cos x=\\frac{\\sin x\\cos^2x}{\\cos x}"
+        },
+        {
+          "id": "line_1796505129171",
+          "latex": "\\sin x\\cos x=\\sin x\\cos x"
+        },
+        {
+          "id": "line_1796505133919",
+          "latex": "LS=RS,QED"
+        }
+      ]
+    },
+    {
+      "id": "block_1796505138204",
+      "type": "math",
+      "latex": "",
+      "lines": [
+        {
+          "id": "line_1796505138205",
+          "latex": "\\cos^6x+\\sin^6x=1-3\\sin^2x+3\\sin^4x"
+        },
+        {
+          "id": "line_1796524157890",
+          "latex": "\\left(\\cos^2x+\\sin^2x\\right)\\left(\\cos^4x-\\cos^2x\\sin^2x+\\sin^4x\\right)=1-3\\sin^2x+3\\sin^4x"
+        },
+        {
+          "id": "line_1796524200357",
+          "latex": "\\cos^4x-\\cos^2x\\sin^2x+\\sin^4x=1-3\\sin^2x+3\\sin^4x"
+        },
+        {
+          "id": "line_1796524213264",
+          "latex": "\\left(1-\\sin^2x\\right)^2-\\left(1-\\sin^2x\\right)\\left(\\sin^2x\\right)+\\sin^4x=1-3\\sin^2x+3\\sin^4x"
+        },
+        {
+          "id": "line_1796524259389",
+          "latex": "\\left(1-2\\sin^2x+\\sin^4x\\right)-\\left(\\sin^2x-\\sin^4x\\right)+\\sin^4x=1-3\\sin^2x+3\\sin^4x"
+        },
+        {
+          "id": "line_1796524302148",
+          "latex": "1-2\\sin^2x-\\sin^2x+\\sin^4x+\\sin^4x+\\sin^4x=1-3\\sin^2x+3\\sin^4x"
+        },
+        {
+          "id": "line_1796524327422",
+          "latex": "1-3\\sin^2x+3\\sin^4x=1-3\\sin^2x+3\\sin^4x"
+        },
+        {
+          "id": "line_1796524342879",
+          "latex": "LS=RS,QED"
+        }
+      ]
+    },
+    {
+      "id": "block_1796580445147",
+      "type": "math",
+      "latex": "",
+      "lines": [
+        {
+          "id": "line_1796580445147",
+          "latex": "\\sec^6x-\\tan^6x=1+3\\tan^2x\\sec^2x"
+        },
+        {
+          "id": "line_1796580477547",
+          "latex": "\\frac{1}{\\cos^6x}-\\frac{\\sin^6x}{\\cos^6x}=1+3\\left(\\frac{\\sin^2x}{\\cos^2x}\\right)\\left(\\frac{1}{\\cos^2x}\\right)"
+        },
+        {
+          "id": "line_1796580593178",
+          "latex": "\\frac{1-\\sin^6x}{\\cos^6x}=1+3\\left(\\frac{\\sin^2x}{\\cos^4x}\\right)"
+        },
+        {
+          "id": "line_1796580622328",
+          "latex": "\\frac{\\left(1-\\sin^2x\\right)\\left(1+\\sin^2x+\\sin^4x\\right)}{\\cos^6x}=\\sin^2x+\\cos^2x+3\\left(\\frac{\\sin^2x}{\\cos^4x}\\right)"
+        },
+        {
+          "id": "line_1796580641355",
+          "latex": "\\frac{\\cos^2x\\left(1+\\sin^2x+\\sin^4x\\right)}{\\cos^6x}=\\frac{\\sin^2x\\cos^4x}{\\cos^4x}+\\frac{\\cos^6x}{\\cos^4x}+\\frac{3\\sin^2x}{\\cos^4x}"
+        },
+        {
+          "id": "line_1796580685385",
+          "latex": "\\frac{1+\\sin^2x+\\sin^4x}{\\cos^4x}=\\frac{\\sin^2x\\cos^4x+\\cos^6x+3\\sin^2x}{\\cos^4x}"
+        },
+        {
+          "id": "line_1796580892641",
+          "latex": "\\frac{1+\\left(1-\\cos^2x\\right)+(1-cos^2x)(1-cos^2x)}{\\cos^4x}=\\frac{\\left(1-\\cos^2x\\right)\\left(\\cos^4x\\right)+\\cos^6x+3\\left(1-\\cos^2x\\right)}{\\cos^4x}"
+        },
+        {
+          "id": "line_1796580978699",
+          "latex": "\\frac{3-3\\cos^2x+\\cos^4x}{\\cos^4x}=\\frac{3-3\\cos^2x+\\cos^4x}{\\cos^4x}"
+        },
+        {
+          "id": "line_1796581115267",
+          "latex": "LS=RS,QED"
+        }
+      ]
+    },
+    {
+      "id": "sep_1796582237326",
+      "type": "separator",
+      "latex": ""
+    },
+    {
+      "id": "block_1796582237327",
+      "type": "math",
+      "latex": "",
+      "lines": [
+        {
+          "id": "line_1796582237327",
+          "latex": "1+\\cot x\\tan y=\\frac{\\sin\\left(x+y\\right)}{\\sin x\\cos y}"
+        },
+        {
+          "id": "line_1796582292378",
+          "latex": "1+\\frac{\\cos x}{\\sin x}\\left(\\frac{\\sin y}{\\cos y}\\right)=\\frac{\\sin x\\cos y+\\cos x\\sin y}{\\sin x\\cos y}"
+        },
+        {
+          "id": "line_1796582353628",
+          "latex": "1+\\frac{\\cos x\\sin y}{\\cos y\\sin x}=\\cos x\\sin y"
+        },
+        {
+          "id": "line_1796582387787",
+          "latex": "\\frac{\\cos y\\sin x}{\\cos y\\sin x}+\\frac{\\cos x\\sin y}{\\cos y\\sin x}=\\cos x\\sin y"
+        },
+        {
+          "id": "line_1796583669013",
+          "latex": "\\frac{\\cos y\\sin x+\\cos x\\sin y}{\\cos y\\sin x}=\\cos x\\sin y"
+        },
+        {
+          "id": "line_1796583687963",
+          "latex": "\\cos x\\sin y=\\cos x\\sin y"
+        },
+        {
+          "id": "line_1796583693084",
+          "latex": "LS=RS,QED"
+        }
+      ]
+    },
+    {
+      "id": "block_1796584155698",
+      "type": "math",
+      "latex": "",
+      "lines": [
+        {
+          "id": "line_1796584155698",
+          "latex": "\\left(\\cos x\\cos y-\\sin x\\sin y\\right)\\left(\\cos y\\right)+\\left(\\sin x\\cos y+\\cos x\\sin y\\right)\\left(\\sin y\\right)=\\cos x"
+        },
+        {
+          "id": "line_1796584390210",
+          "latex": "\\cos x\\cos^2y-\\sin x\\sin y\\cos y+\\sin x\\cos y\\sin y+\\cos x\\sin^2y=\\cos x"
+        },
+        {
+          "id": "line_1796584601946",
+          "latex": "\\cos x\\cos^2y+\\cos x\\sin^2y=\\cos x"
+        },
+        {
+          "id": "line_1796584626396",
+          "latex": "\\cos x\\left(\\cos^2y+\\sin^2y\\right)=\\cos x"
+        },
+        {
+          "id": "line_1796584636332",
+          "latex": "\\cos x\\left(1\\right)=\\cos x"
+        },
+        {
+          "id": "line_1796584639415",
+          "latex": "LS=RS,QED"
+        }
+      ]
+    },
+    {
+      "id": "block_1796584643335",
+      "type": "math",
+      "latex": "",
+      "lines": [
+        {
+          "id": "line_1796584643335",
+          "latex": "\\sin x-\\tan y\\cos x=\\frac{\\sin\\left(x-y\\right)}{\\cos y}"
+        },
+        {
+          "id": "line_1796584667447",
+          "latex": "\\sin x-\\frac{\\sin y}{\\cos y}\\cos x=\\frac{\\sin x\\cos y-\\cos x\\sin y}{\\cos y}"
+        },
+        {
+          "id": "line_1796584694878",
+          "latex": "\\sin x-\\frac{\\cos x\\sin y}{\\cos y}=\\sin x-\\frac{\\cos x\\sin y}{\\cos y}"
+        },
+        {
+          "id": "line_1796584771231",
+          "latex": "LS=RS,QED"
+        }
+      ]
+    },
+    {
+      "id": "block_1796584774605",
+      "type": "math",
+      "latex": "",
+      "lines": [
+        {
+          "id": "line_1796584774605",
+          "latex": "\\cos\\left(\\frac{3\\pi}{4}+x\\right)+\\sin\\left(\\frac{3\\pi}{4}-x\\right)=0"
+        },
+        {
+          "id": "line_1796584808477",
+          "latex": "\\cos\\frac{3\\pi}{4}\\cos x-\\sin\\frac{3\\pi}{4}\\sin x+\\sin\\frac{3\\pi}{4}\\cos x-\\cos\\frac{3\\pi}{4}\\sin x=0"
+        },
+        {
+          "id": "line_1796585044004",
+          "latex": "\\cos x\\left(\\cos\\frac{3\\pi}{4}+\\sin\\frac{3\\pi}{4}\\right)+\\sin x\\left(-\\cos\\frac{3\\pi}{4}-\\sin\\frac{3\\pi}{4}\\right)=0"
+        },
+        {
+          "id": "line_1796585135094",
+          "latex": "\\cos x\\left(0\\right)+\\sin x\\left(0\\right)=0"
+        },
+        {
+          "id": "line_1796585208467",
+          "latex": "0=0"
+        },
+        {
+          "id": "line_1796585267669",
+          "latex": "LS=RS,QED"
+        }
+      ]
+    },
+    {
+      "id": "block_1796585271443",
+      "type": "math",
+      "latex": "",
+      "lines": [
+        {
+          "id": "line_1796585271443",
+          "latex": "\\frac{\\tan\\left(\\frac{\\pi}{4}+x\\right)-\\tan\\left(\\frac{\\pi}{4}-x\\right)}{\\tan\\left(\\frac{\\pi}{4}+x\\right)+\\tan\\left(\\frac{\\pi}{4}-x\\right)}=2\\sin x\\cos x"
+        },
+        {
+          "id": "line_1796585359497",
+          "latex": "\\frac{\\frac{\\tan\\frac{\\pi}{4}+\\tan x}{1-\\tan\\frac{\\pi}{4}\\tan x}-\\frac{\\tan\\frac{\\pi}{4}-\\tan x}{1+\\tan\\frac{\\pi}{4}\\tan x}}{\\frac{\\tan\\frac{\\pi}{4}+\\tan x}{1-\\tan\\frac{\\pi}{4}\\tan x}+\\frac{\\tan\\frac{\\pi}{4}-\\tan x}{1+\\tan\\frac{\\pi}{4}\\tan x}}=2\\sin x\\cos x"
+        },
+        {
+          "id": "line_1796585437279",
+          "latex": "\\frac{\\frac{\\left(\\tan\\frac{\\pi}{4}+\\tan x\\right)\\left(1+\\tan\\frac{\\pi}{4}\\tan x\\right)-\\left(\\tan\\frac{\\pi}{4}-\\tan x\\right)\\left(1-\\tan\\frac{\\pi}{4}\\tan x\\right)}{\\left(1-\\tan\\frac{\\pi}{4}\\tan x\\right)\\left(1+\\tan\\frac{\\pi}{4}\\tan x\\right)}}{\\frac{\\left(\\tan\\frac{\\pi}{4}+\\tan x\\right)\\left(1+\\tan\\frac{\\pi}{4}\\tan x\\right)+\\left(\\tan\\frac{\\pi}{4}-\\tan x\\right)\\left(1-\\tan\\frac{\\pi}{4}\\tan x\\right)}{\\left(1-\\tan\\frac{\\pi}{4}\\tan x\\right)\\left(1+\\tan\\frac{\\pi}{4}\\tan x\\right)}}=2\\sin\\cos x"
+        },
+        {
+          "id": "line_1796585556148",
+          "latex": "\\frac{\\left(\\tan\\frac{\\pi}{4}+\\tan x\\right)\\left(1+\\tan\\frac{\\pi}{4}\\tan x\\right)-\\left(\\tan\\frac{\\pi}{4}-\\tan x\\right)\\left(1-\\tan\\frac{\\pi}{4}\\tan x\\right)}{\\left(1-\\tan\\frac{\\pi}{4}\\tan x\\right)\\left(1+\\tan\\frac{\\pi}{4}\\tan x\\right)}\\cdot\\frac{\\left(1-\\tan\\frac{\\pi}{4}\\tan x\\right)\\left(1+\\tan\\frac{\\pi}{4}\\tan x\\right)}{\\left(\\tan\\frac{\\pi}{4}+\\tan x\\right)\\left(1+\\tan\\frac{\\pi}{4}\\tan x\\right)+\\left(\\tan\\frac{\\pi}{4}-\\tan x\\right)\\left(1-\\tan\\frac{\\pi}{4}\\tan x\\right)}=2\\sin\\cos x"
+        },
+        {
+          "id": "line_1796585684710",
+          "latex": "\\frac{\\Big[\\left(\\tan\\frac{\\pi}{4}+\\tan x\\right)\\left(1+\\tan\\frac{\\pi}{4}\\tan x\\right)-\\left(\\tan\\frac{\\pi}{4}-\\tan x\\right)\\left(1-\\tan\\frac{\\pi}{4}\\tan x\\right)\\Big]\\left(1-\\tan\\frac{\\pi}{4}\\tan x\\right)\\left(1+\\tan\\frac{\\pi}{4}\\tan x\\right)}{\\left(1-\\tan\\frac{\\pi}{4}\\tan x\\right)\\left(1+\\tan\\frac{\\pi}{4}\\tan x\\right)\\Big[\\left(\\tan\\frac{\\pi}{4}+\\tan x\\right)\\left(1+\\tan\\frac{\\pi}{4}\\tan x\\right)+\\left(\\tan\\frac{\\pi}{4}-\\tan x\\right)\\left(1-\\tan\\frac{\\pi}{4}\\tan x\\right)\\Big]}=2\\sin x\\cos x"
+        },
+        {
+          "id": "line_1796585709484",
+          "latex": "\\ldots"
+        },
+        {
+          "id": "line_1796585806950",
+          "latex": "\\frac{2\\tan x\\left(\\tan^2\\frac{\\pi}{4}+1\\right)}{2\\tan\\frac{\\pi}{4}\\left(1+\\tan^2x\\right)}=2\\sin x\\cos x"
+        },
+        {
+          "id": "line_1796585835914",
+          "latex": "\\frac{4\\tan x}{2\\left(1+\\tan^2x\\right)}=2\\sin x\\cos x"
+        },
+        {
+          "id": "line_1796585912118",
+          "latex": "\\frac{2\\tan x}{1+\\tan^2x}=2\\sin x\\cos x"
+        },
+        {
+          "id": "line_1796586193825",
+          "latex": "\\frac{2\\tan x}{\\sec^2x}=2\\sin x\\cos x"
+        },
+        {
+          "id": "line_1796586229376",
+          "latex": "\\frac{2\\tan x}{\\frac{1}{\\cos^2x}}=2\\sin x\\cos x"
+        },
+        {
+          "id": "line_1796586240405",
+          "latex": "2\\tan x\\cdot\\cos^2x=2\\sin x\\cos x"
+        },
+        {
+          "id": "line_1796586262259",
+          "latex": "2\\left(\\frac{\\sin x\\cos^2x}{\\cos x}\\right)=2\\sin x\\cos x"
+        },
+        {
+          "id": "line_1796586298581",
+          "latex": "2\\sin x\\cos x=2\\sin x\\cos x"
+        },
+        {
+          "id": "line_1796586306618",
+          "latex": "LS=RS,QED"
+        }
+      ]
+    },
+    {
+      "id": "block_1796586542083",
+      "type": "math",
+      "latex": "",
+      "lines": [
+        {
+          "id": "line_1796586542083",
+          "latex": "\\sin\\left(x+y\\right)\\sin\\left(x-y\\right)=\\cos^2y-\\cos^2x"
+        },
+        {
+          "id": "line_1796586568578",
+          "latex": "\\left(\\sin x\\cos y+\\cos x\\sin y\\right)\\left(\\sin x\\cos y-\\cos x\\sin y\\right)=\\cos^2y-\\cos^2x"
+        },
+        {
+          "id": "line_1796586671745",
+          "latex": "\\sin^2x\\cos^2y-\\cos^2x\\sin^2y=\\cos^2y-\\cos^2x"
+        },
+        {
+          "id": "line_1796587106284",
+          "latex": "\\left(1-\\cos^2x\\right)\\left(\\cos^2y\\right)-\\left(\\cos^2x\\right)\\left(1-\\cos^2y\\right)=\\cos^2y-\\cos^2x"
+        },
+        {
+          "id": "line_1796587127513",
+          "latex": "\\cos^2y-\\cos^2x\\cos^2y-\\cos^2x+\\cos^2x\\cos^2y=\\cos^2y-\\cos^2x"
+        },
+        {
+          "id": "line_1796588491642",
+          "latex": "\\cos^2y-\\cos^2x"
+        },
+        {
+          "id": "line_1796588523835",
+          "latex": "LS=RS,QED"
+        }
+      ]
+    },
+    {
+      "id": "block_1796588533583",
+      "type": "math",
+      "latex": "",
+      "lines": [
+        {
+          "id": "line_1796588533583",
+          "latex": "\\tan\\left(x+y\\right)\\tan\\left(x-y\\right)=\\frac{\\sin^2x-\\sin^2y}{\\cos^2x-\\sin^2y}"
+        },
+        {
+          "id": "line_1796588687878",
+          "latex": "\\left(\\frac{\\tan x+\\tan y}{1-\\tan x\\tan y}\\right)\\left(\\frac{\\tan x-\\tan y}{1+\\tan x\\tan y}\\right)=\\frac{\\sin^2x-\\sin^2y}{1-\\sin^2x-\\sin^2y}"
+        },
+        {
+          "id": "line_1796588863705",
+          "latex": "\\frac{\\tan^2x-\\tan^2y}{1-\\tan^2x\\tan^2y}=\\frac{\\sin^2x-\\sin^2y}{1-\\sin^2x-\\sin^2y}"
+        },
+        {
+          "id": "line_1796588929457",
+          "latex": "\\frac{\\frac{\\sin^2x}{\\cos^2x}-\\frac{\\sin^2y}{\\cos^2y}}{1-\\frac{\\sin^2x}{\\cos^2x}\\left(\\frac{\\sin^2y}{\\cos^2y}\\right)}=\\frac{\\sin^2x-\\sin^2y}{1-\\sin^2x-\\sin^2y}"
+        },
+        {
+          "id": "line_1796589001172",
+          "latex": "\\frac{\\frac{\\sin^2x\\left(\\cos^2y\\right)-\\sin^2y\\left(\\cos^2x\\right)}{\\cos^2x\\cos^2y}}{\\frac{\\cos^2x\\cos^2y}{\\cos^2x\\cos^2y}-\\frac{\\sin^2x\\sin^2y}{\\cos^2x\\cos^2y}}=\\frac{\\sin^2x-\\sin^2y}{1-\\sin^2x-\\sin^2y}"
+        },
+        {
+          "id": "line_1796589075608",
+          "latex": "\\frac{\\frac{\\sin^2x\\left(\\cos^2y\\right)-\\sin^2y\\left(\\cos^2x\\right)}{\\cos^2x\\cos^2y}}{\\frac{\\cos^2x\\cos^2y-\\sin^2x\\sin^2y}{\\cos^2x\\cos^2y}}=\\frac{\\sin^2x-\\sin^2y}{1-\\sin^2x-\\sin^2y}"
+        },
+        {
+          "id": "line_1796589274438",
+          "latex": "\\frac{\\sin^2x\\left(\\cos^2y\\right)-\\sin^2y\\left(\\cos^2x\\right)}{\\cos^2x\\cos^2y}\\cdot\\frac{\\cos^2x\\cos^2y}{\\cos^2x\\cos^2y-\\sin^2x\\sin^2y}=\\frac{\\sin^2x-\\sin^2y}{1-\\sin^2x-\\sin^2y}"
+        },
+        {
+          "id": "line_1796589298667",
+          "latex": "\\frac{\\cos^2x\\cos^4y\\sin^2x-\\cos^4x\\cos^2y\\sin^2y}{\\cos^4x\\cos^4y-\\cos^2x\\cos^2y\\sin^2x\\sin^2y}=\\frac{\\sin^2x-\\sin^2y}{1-\\sin^2x-\\sin^2y}"
+        },
+        {
+          "id": "line_1796589387863",
+          "latex": "\\frac{\\cos^2x\\left(\\cos^4y\\sin^2x-\\cos^2x\\cos^2y\\sin^2y\\right)}{\\cos^2x\\left(\\cos^2x\\cos^4y-\\cos^2y\\sin^2x\\sin^2y\\right)}=\\frac{\\sin^2x-\\sin^2y}{1-\\sin^2x-\\sin^2y}"
+        },
+        {
+          "id": "line_1796589700606",
+          "latex": "\\frac{\\cos^2y\\left(\\cos^2y\\sin^2x-\\cos^2x\\sin^2y\\right)}{\\cos^2y\\left(\\cos^2y\\cos^2x-\\sin^2x\\sin^2y\\right)}=\\frac{\\sin^2x-\\sin^2y}{1-\\sin^2x-\\sin^2y}"
+        },
+        {
+          "id": "line_1796589746635",
+          "latex": "\\frac{\\cos^2y\\sin^2x-\\cos^2x\\sin^2y}{\\cos^2y\\cos^2x-\\sin^2x\\sin^2y}=\\frac{\\sin^2x-\\sin^2y}{1-\\sin^2x-\\sin^2y}"
+        },
+        {
+          "id": "line_1796589867507",
+          "latex": "\\frac{\\left(1-\\sin^2y\\right)\\left(\\sin^2x\\right)-\\left(1-\\sin^2x\\right)\\left(\\sin^2y\\right)}{\\left(1-\\sin^2y\\right)\\left(1-\\sin^2x\\right)-\\sin^2x\\sin^2y}=\\frac{\\sin^2x-\\sin^2y}{1-\\sin^2x-\\sin^2y}"
+        },
+        {
+          "id": "line_1796589920880",
+          "latex": "\\frac{\\sin^2x-\\sin^2y\\sin^2x-\\sin^2y+\\sin^2y\\sin^2x}{1-\\sin^2x-\\sin^2y+\\sin^2x\\sin^2y-\\sin^2x\\sin^2y}=\\frac{\\sin^2x-\\sin^2y}{1-\\sin^2x-\\sin^2y}"
+        },
+        {
+          "id": "line_1796589999123",
+          "latex": "\\frac{\\sin^2x-\\sin^2y}{1-\\sin^2x-\\sin^2y}=\\frac{\\sin^2x-\\sin^2y}{1-\\sin^2x-\\sin^2y}"
+        }
+      ]
+    },
+    {
+      "id": "block_1796590121351",
+      "type": "math",
+      "latex": "",
+      "lines": [
+        {
+          "id": "line_1796590121351",
+          "latex": "\\frac{\\tan\\left(x-y\\right)+\\tan y}{1-\\tan\\left(x-y\\right)\\tan y}=\\tan x"
+        },
+        {
+          "id": "line_1796590140775",
+          "latex": "\\frac{\\frac{\\tan x-\\tan y}{1+\\tan x\\tan y}+\\tan y}{1-\\frac{\\tan x-\\tan y}{1+\\tan x\\tan y}\\tan y}=\\tan x"
+        },
+        {
+          "id": "line_1796590188889",
+          "latex": "\\frac{\\frac{\\tan x-\\tan y+\\left(1+\\tan x\\tan y\\right)\\left(\\tan y\\right)}{1+\\tan x\\tan y}}{\\frac{1+\\tan x\\tan y-\\tan y\\left(\\tan x-\\tan y\\right)}{1+\\tan x\\tan y}}=\\tan x"
+        },
+        {
+          "id": "line_1796590300109",
+          "latex": "\\frac{\\frac{\\tan x+\\tan x\\tan^2y}{1+\\tan x\\tan y}}{\\frac{1+\\tan^2y}{1+\\tan x\\tan y}}=\\tan x"
+        },
+        {
+          "id": "line_1796590399079",
+          "latex": "\\frac{\\tan x+\\tan x\\tan^2y}{1+\\tan x\\tan y}\\cdot\\frac{1+\\tan x\\tan y}{1+\\tan^2y}=\\tan x"
+        },
+        {
+          "id": "line_1796590428422",
+          "latex": "\\frac{\\tan x+\\tan x\\tan^2y}{1+\\tan^2y}=\\tan x"
+        },
+        {
+          "id": "line_1796590510506",
+          "latex": "\\frac{\\tan x\\left(1+\\tan^2y\\right)}{1+\\tan^2y}=\\tan x"
+        },
+        {
+          "id": "line_1796590524640",
+          "latex": "\\tan x=\\tan x"
+        },
+        {
+          "id": "line_1796590526814",
+          "latex": "LS=RS,QED"
+        }
+      ]
+    },
+    {
+      "id": "block_1796593083872",
+      "type": "math",
+      "latex": "",
+      "lines": [
+        {
+          "id": "line_1796593083872",
+          "latex": "\\sin x\\left(\\cos^2 2x-\\sin^2 2x\\right)+2\\cos x\\cos2x\\sin2x=\\sin5x"
+        },
+        {
+          "id": "line_1796593544050",
+          "latex": "\\sin x\\cos4x+\\sin4x\\cos x=\\sin5x"
+        },
+        {
+          "id": "line_1796593655935",
+          "latex": "\\sin\\left(x+4x\\right)=\\sin5x"
+        },
+        {
+          "id": "line_1796593752254",
+          "latex": "\\sin5x=\\sin5x"
+        },
+        {
+          "id": "line_1796593756063",
+          "latex": "LS=RS,QED"
+        }
+      ]
+    },
+    {
+      "id": "sep_1796593803694",
+      "type": "separator",
+      "latex": ""
+    },
+    {
+      "id": "block_1796593803695",
+      "type": "math",
+      "latex": "",
+      "lines": [
+        {
+          "id": "line_1796593803695",
+          "latex": "\\sin\\left(\\frac{\\pi}{2}-x\\right)\\cot\\left(\\frac{\\pi}{2}+x\\right)=-\\sin x"
+        },
+        {
+          "id": "line_1796593934055",
+          "latex": "\\cos x\\left(\\frac{1}{\\tan\\left(\\frac{\\pi}{2}+x\\right)}\\right)=-\\sin x"
+        },
+        {
+          "id": "line_1796594055045",
+          "latex": "\\cos x\\left(\\frac{\\cos\\left(\\frac{\\pi}{2}+x\\right)}{\\sin\\left(\\frac{\\pi}{2}+x\\right)}\\right)=-\\sin x"
+        },
+        {
+          "id": "line_1796594072952",
+          "latex": "\\cos x\\left(\\frac{-\\sin x}{\\cos x}\\right)=-\\sin x"
+        },
+        {
+          "id": "line_1796594098835",
+          "latex": "-\\sin x=-\\sin x"
+        },
+        {
+          "id": "line_1796594101947",
+          "latex": "LS=RS,QED"
+        }
+      ]
+    },
+    {
+      "id": "block_1796594104646",
+      "type": "math",
+      "latex": "",
+      "lines": [
+        {
+          "id": "line_1796594104646",
+          "latex": "\\cos\\left(-x\\right)+\\cos\\left(\\pi-x\\right)=\\cos\\left(\\pi+x\\right)+\\cos x"
+        },
+        {
+          "id": "line_1796594122052",
+          "latex": "\\cos x-\\cos x=-\\cos x+\\cos x"
+        },
+        {
+          "id": "line_1796594158058",
+          "latex": "0=0"
+        },
+        {
+          "id": "line_1796594159905",
+          "latex": "LS=RS,QED"
+        }
+      ]
+    },
+    {
+      "id": "block_1796594163334",
+      "type": "math",
+      "latex": "",
+      "lines": [
+        {
+          "id": "line_1796594163334",
+          "latex": "\\frac{\\sin\\left(\\pi-x\\right)\\cot\\left(\\frac{\\pi}{2}-x\\right)\\cos\\left(2\\pi-x\\right)}{\\tan\\left(\\pi+x\\right)\\tan\\left(\\frac{\\pi}{2}+x\\right)\\sin\\left(-x\\right)}=\\sin x"
+        },
+        {
+          "id": "line_1796594207591",
+          "latex": "\\frac{\\sin x\\cos x\\left(\\frac{1}{\\tan\\left(\\frac{\\pi}{2}-x\\right)}\\right)}{\\tan x\\left(-\\cot x\\right)\\left(-\\sin x\\right)}=six"
+        },
+        {
+          "id": "line_1796594313217",
+          "latex": "\\frac{\\sin x\\cos x\\left(\\frac{\\cos\\left(\\frac{\\pi}{2}-x\\right)}{\\sin\\left(\\frac{\\pi}{2}-x\\right)}\\right)}{\\tan x\\left(-\\frac{1}{\\tan x}\\right)\\left(-\\sin x\\right)}=\\sin x"
+        },
+        {
+          "id": "line_1796594354597",
+          "latex": "\\frac{\\sin x\\cos x\\left(\\frac{\\sin x}{\\cos x}\\right)}{-1\\left(-\\sin x\\right)}=\\sin x"
+        },
+        {
+          "id": "line_1796594401518",
+          "latex": "\\frac{\\sin^2x}{\\sin x}=\\sin x"
+        },
+        {
+          "id": "line_1796594413557",
+          "latex": "\\sin x=\\sin x"
+        },
+        {
+          "id": "line_1796594415221",
+          "latex": "LS=RS,QED"
+        }
+      ]
+    },
+    {
+      "id": "block_1796594418874",
+      "type": "math",
+      "latex": "",
+      "lines": [
+        {
+          "id": "line_1796594418874",
+          "latex": "\\frac{\\sin\\left(-x\\right)}{\\sin\\left(\\pi+x\\right)}-\\frac{\\tan\\left(\\frac{\\pi}{2}+x\\right)}{\\cot x}+\\frac{\\cos x}{\\sin\\left(\\frac{\\pi}{2}+x\\right)}=3"
+        },
+        {
+          "id": "line_1796594543860",
+          "latex": "\\frac{-\\sin x}{-\\sin x}-\\frac{-\\cot x}{\\cot x}+\\frac{\\cos x}{\\cos x}=3"
+        },
+        {
+          "id": "line_1796594626545",
+          "latex": "1+1+1=3"
+        },
+        {
+          "id": "line_1796594633757",
+          "latex": "LS=RS,QED"
+        }
+      ]
+    },
+    {
+      "id": "block_1796594653987",
+      "type": "math",
+      "latex": "",
+      "lines": [
+        {
+          "id": "line_1796594653987",
+          "latex": "\\frac{\\csc\\left(\\pi-x\\right)\\cos\\left(-x\\right)}{\\sec\\left(\\pi+x\\right)cos\\left(\\frac{\\pi}{2}+x\\right)}=\\cot^2x"
+        },
+        {
+          "id": "line_1796594696744",
+          "latex": "\\frac{\\cos x\\left(\\frac{1}{\\sin\\left(\\pi-x\\right)}\\right)}{-\\sin x\\left(\\frac{1}{\\cos\\left(\\pi+x\\right)}\\right)}=\\cot^2x"
+        },
+        {
+          "id": "line_1796594753881",
+          "latex": "\\frac{\\cos x\\left(\\frac{1}{\\sin x}\\right)}{-\\sin x\\left(\\frac{1}{-\\cos x}\\right)}=\\cot^2x"
+        },
+        {
+          "id": "line_1796594795534",
+          "latex": "\\frac{\\cot x}{\\tan x}=\\cot^2x"
+        },
+        {
+          "id": "line_1796594888428",
+          "latex": "\\frac{1}{\\tan^2x}=\\cot^2x"
+        },
+        {
+          "id": "line_1796595012072",
+          "latex": "\\cot^2x=\\cot^2x"
+        },
+        {
+          "id": "line_1796595019031",
+          "latex": "LS=RS,QED"
+        }
+      ]
+    },
+    {
+      "id": "block_1796595122779",
+      "type": "math",
+      "latex": "",
+      "lines": [
+        {
+          "id": "line_1796595122779",
+          "latex": "\\frac{\\cos\\left(\\frac{\\pi}{2}+x\\right)\\sec\\left(-x\\right)\\tan\\left(\\pi-x\\right)}{\\sec\\left(2\\pi+x\\right)\\sin\\left(\\pi+x\\right)\\cot\\left(\\frac{\\pi}{2}-x\\right)}=-1"
+        },
+        {
+          "id": "line_1796595184127",
+          "latex": "\\frac{-\\sin x\\left(\\frac{1}{\\cos x}\\right)\\left(-\\tan x\\right)}{\\frac{1}{\\cos x}\\left(-\\sin x\\right)\\left(\\frac{1}{\\cot x}\\right)}=-1"
+        },
+        {
+          "id": "line_1796595285226",
+          "latex": "\\frac{-\\tan x\\left(-\\tan x\\right)}{-\\tan x\\left(\\tan x\\right)}=-1"
+        },
+        {
+          "id": "line_1796595324751",
+          "latex": "\\frac{\\tan^2x}{-\\tan^2x}=-1"
+        },
+        {
+          "id": "line_1796595476145",
+          "latex": "-1=-1"
+        },
+        {
+          "id": "line_1796595615982",
+          "latex": "LS=RS,QED"
+        }
+      ]
+    },
+    {
+      "id": "block_1796596444231",
+      "type": "math",
+      "latex": "",
+      "lines": [
+        {
+          "id": "line_1796596444231",
+          "latex": "\\frac{\\sin\\left(\\pi-x\\right)\\cos\\left(\\pi+x\\right)\\tan\\left(2\\pi-x\\right)}{\\sec\\left(\\frac{\\pi}{2}+x\\right)\\csc\\left(\\frac{3\\pi}{2}-x\\right)\\cot\\left(\\frac{3\\pi}{2}+x\\right)}=\\sin^4x-\\sin^2x"
+        },
+        {
+          "id": "line_1796596487837",
+          "latex": "\\frac{\\sin x\\left(-\\cos x\\right)\\left(-\\tan x\\right)}{\\frac{1}{\\cos\\left(\\frac{\\pi}{2}+x\\right)}\\left(\\frac{1}{\\sin\\left(\\frac{3\\pi}{2}-x\\right)}\\right)\\left(\\frac{\\cos\\left(\\frac{3\\pi}{2}+x\\right)}{\\sin\\left(\\frac{3\\pi}{2}+x\\right)}\\right)}=\\sin^4x-\\sin^2x"
+        },
+        {
+          "id": "line_1796596613836",
+          "latex": "\\frac{\\sin x\\cos x\\left(\\frac{\\sin x}{\\cos x}\\right)}{\\frac{1}{-\\sin x}\\left(\\frac{1}{\\sin\\frac{3\\pi}{2}\\cos x-\\cos\\frac{3\\pi}{2}\\sin x}\\right)\\left(\\frac{\\cos\\frac{3\\pi}{2}\\cos x-\\sin\\frac{3\\pi}{2}\\sin x}{\\sin\\frac{3\\pi}{2}\\cos x+\\cos\\frac{3\\pi}{2}\\sin x}\\right)}=\\sin^4x-\\sin^2x"
+        },
+        {
+          "id": "line_1796596778583",
+          "latex": "\\frac{\\sin^2x}{-\\frac{1}{\\sin x}\\left(\\frac{1}{-\\cos x}\\right)\\left(\\frac{\\sin x}{-\\cos x}\\right)}=\\sin^4x-\\sin^2x"
+        },
+        {
+          "id": "line_1796597039470",
+          "latex": "\\frac{\\sin^2x}{\\frac{-\\sin x}{\\sin x\\cos^2x}}=\\sin^4x-\\sin^2x"
+        },
+        {
+          "id": "line_1796597520057",
+          "latex": "\\sin^2x\\cdot\\frac{\\sin x\\cos^2x}{-\\sin x}=\\sin^4x-\\sin^2x"
+        },
+        {
+          "id": "line_1796597721521",
+          "latex": "\\sin^2x\\left(-\\cos^2x\\right)=\\sin^4x-\\sin^2x"
+        },
+        {
+          "id": "line_1796597767691",
+          "latex": "\\sin^2x\\left(-\\left(1-\\sin^2x\\right)\\right)=\\sin^4x-\\sin^2x"
+        },
+        {
+          "id": "line_1796597812332",
+          "latex": "\\sin^2x\\left(-1+\\sin^2x\\right)=\\sin^4x-\\sin^2x"
+        },
+        {
+          "id": "line_1796597828781",
+          "latex": "-\\sin^2x+\\sin^4x=\\sin^4x-\\sin^2x"
+        },
+        {
+          "id": "line_1796597845203",
+          "latex": "LS=RS,QED"
+        }
+      ]
+    },
+    {
+      "id": "sep_1796602467846",
+      "type": "separator",
+      "latex": ""
+    },
+    {
+      "id": "block_1796602547017",
+      "type": "math",
+      "latex": "",
+      "lines": [
+        {
+          "id": "line_1796602547017",
+          "latex": "\\frac{\\sin2x}{1+\\cos2x}=\\tan x"
+        },
+        {
+          "id": "line_1796602565156",
+          "latex": "\\frac{2\\sin x\\cos x}{1+\\cos^2x-\\sin^2x}=\\tan x"
+        },
+        {
+          "id": "line_1796602585033",
+          "latex": "\\frac{2\\sin x\\cos x}{2\\cos^2x}=\\tan x"
+        },
+        {
+          "id": "line_1796602602050",
+          "latex": "\\frac{\\sin x}{\\cos x}=\\tan x"
+        },
+        {
+          "id": "line_1796602610102",
+          "latex": "\\tan x=\\tan x"
+        },
+        {
+          "id": "line_1796602613471",
+          "latex": "LS=RS,QED"
+        }
+      ]
+    },
+    {
+      "id": "block_1796602618808",
+      "type": "math",
+      "latex": "",
+      "lines": [
+        {
+          "id": "line_1796602618808",
+          "latex": "\\frac{1+\\cos x}{\\sin x}=\\cot\\left(\\frac{x}{2}\\right)"
+        },
+        {
+          "id": "line_1796602633112",
+          "latex": "\\frac{1+\\cos x}{\\sin x}=\\frac{\\cos\\left(\\frac{x}{2}\\right)}{\\sin\\left(\\frac{x}{2}\\right)}"
+        },
+        {
+          "id": "line_1796603528439",
+          "latex": "\\frac{1+\\cos x}{\\sin x}=\\frac{2\\cos\\left(\\frac{x}{2}\\right)\\left(\\cos\\frac{x}{2}\\right)}{2\\sin\\left(\\frac{\\pi}{2}\\right)\\cos\\left(\\frac{\\pi}{2}\\right)}"
+        },
+        {
+          "id": "line_1796604020879",
+          "latex": "\\frac{1+\\cos x}{\\sin x}=\\frac{2\\cos^2\\frac{x}{2}}{\\sin x}"
+        },
+        {
+          "id": "line_1796604055686",
+          "latex": "\\frac{1+\\cos x}{\\sin x}=\\frac{2\\left(1-\\sin^2\\frac{x}{2}\\right)}{\\sin x}"
+        },
+        {
+          "id": "line_1796604076641",
+          "latex": "\\frac{1+\\cos x}{\\sin x}=\\frac{1+1-2\\sin^2\\frac{x}{2}}{\\sin x}"
+        },
+        {
+          "id": "line_1796604119194",
+          "latex": "\\frac{1+\\cos x}{\\sin x}=\\frac{1+\\cos x}{\\sin x}"
+        },
+        {
+          "id": "line_1796604174932",
+          "latex": "LS=RS,QED"
+        }
+      ]
+    },
+    {
+      "id": "block_1796604179801",
+      "type": "math",
+      "latex": "",
+      "lines": [
+        {
+          "id": "line_1796604179801",
+          "latex": "2\\csc\\left(2x\\right)=\\sec x\\csc x"
+        },
+        {
+          "id": "line_1796604198935",
+          "latex": "2\\left(\\frac{1}{\\sin\\left(2x\\right)}\\right)=\\frac{1}{\\sin x\\cos x}"
+        },
+        {
+          "id": "line_1796604243104",
+          "latex": "\\frac{2}{2\\sin x\\cos x}=\\frac{1}{\\sin x\\cos x}"
+        },
+        {
+          "id": "line_1796604263228",
+          "latex": "\\frac{1}{\\sin x\\cos x}=\\frac{1}{\\sin x\\cos x}"
+        },
+        {
+          "id": "line_1796604270918",
+          "latex": "LS=RS,QED"
+        }
+      ]
+    },
+    {
+      "id": "block_1796604274256",
+      "type": "math",
+      "latex": "",
+      "lines": [
+        {
+          "id": "line_1796604274256",
+          "latex": "2\\cot\\left(2x\\right)=\\cot x-\\tan x"
+        },
+        {
+          "id": "line_1796604283848",
+          "latex": "2\\left(\\frac{\\cos\\left(2x\\right)}{\\sin\\left(2x\\right)}\\right)=\\frac{\\cos x}{\\sin x}-\\frac{\\sin x}{\\cos x}"
+        },
+        {
+          "id": "line_1796604320718",
+          "latex": "2\\left(\\frac{\\cos^2x-\\sin^2x}{2\\sin x\\cos x}\\right)=\\frac{\\cos^2x-\\sin^2x}{\\sin x\\cos x}"
+        },
+        {
+          "id": "line_1796604347144",
+          "latex": "\\frac{\\cos^2x-\\sin^2x}{\\sin x\\cos x}=\\frac{\\cos^2x-\\sin^2x}{\\sin x\\cos x}"
+        },
+        {
+          "id": "line_1796604353691",
+          "latex": "LS=RS,QED"
+        }
+      ]
+    },
+    {
+      "id": "block_1796604362430",
+      "type": "math",
+      "latex": "",
+      "lines": [
+        {
+          "id": "line_1796604362430",
+          "latex": "\\frac{\\cos\\left(2x\\right)}{1+\\sin\\left(2x\\right)}=\\tan\\left(\\frac{\\pi}{4}-x\\right)"
+        },
+        {
+          "id": "line_1796604384942",
+          "latex": "\\frac{\\cos^2x-\\sin^2x}{1+2\\sin x\\cos x}=\\frac{\\tan\\frac{\\pi}{4}-\\tan x}{1+\\tan\\frac{\\pi}{4}\\tan x}"
+        },
+        {
+          "id": "line_1796604475365",
+          "latex": "\\frac{\\cos^2x-\\sin^2x}{1+2\\sin x\\cos x}=\\frac{1-\\tan x}{1+\\tan x}"
+        },
+        {
+          "id": "line_1796604538718",
+          "latex": "\\frac{\\cos^2x-\\sin^2x}{1+2\\sin x\\cos x}=\\frac{\\frac{\\cos x}{\\cos x}-\\frac{\\sin x}{\\cos x}}{\\frac{\\cos x}{\\cos x}+\\frac{\\sin x}{\\cos x}}"
+        },
+        {
+          "id": "line_1796604584811",
+          "latex": "\\frac{\\cos^2x-\\sin^2x}{1+2\\sin x\\cos x}=\\frac{\\frac{\\cos x-\\sin x}{\\cos x}}{\\frac{\\cos x+\\sin x}{\\cos x}}"
+        },
+        {
+          "id": "line_1796604603583",
+          "latex": "\\frac{\\cos^2x-\\sin^2x}{1+2\\sin x\\cos x}=\\frac{\\cos x-\\sin x}{\\cos x}\\cdot\\frac{\\cos x}{\\cos x+\\sin x}"
+        },
+        {
+          "id": "line_1796604615993",
+          "latex": "\\frac{\\cos^2x-\\sin^2x}{1+2\\sin x\\cos x}=\\frac{\\cos^2x-\\sin x\\cos x}{\\cos^2x+\\sin x\\cos x}"
+        },
+        {
+          "id": "line_1796604650109",
+          "latex": "\\frac{\\cos^2x-\\sin^2x}{1+2\\sin x\\cos x}=\\frac{\\cos x\\left(\\cos x-\\sin x\\right)}{\\cos x\\left(\\cos x+\\sin x\\right)}"
+        },
+        {
+          "id": "line_1796604676136",
+          "latex": "\\frac{\\cos^2x-\\sin^2x}{1+2\\sin x\\cos x}=\\frac{\\cos x-\\sin x}{\\cos x+\\sin x}"
+        },
+        {
+          "id": "line_1796604927806",
+          "latex": "\\frac{\\left(\\cos x+\\sin x\\right)\\left(\\cos x-\\sin x\\right)}{\\sin^2x+\\cos^2x+2\\sin x\\cos x}=\\frac{\\cos x-\\sin x}{\\cos x+\\sin x}"
+        },
+        {
+          "id": "line_1796605092487",
+          "latex": "\\frac{\\left(\\cos x+\\sin x\\right)\\left(\\cos x-\\sin x\\right)}{\\left(\\sin x+\\cos x\\right)\\left(\\sin x+\\cos x\\right)}=\\frac{\\cos x-\\sin x}{\\cos x+\\sin x}"
+        },
+        {
+          "id": "line_1796605119643",
+          "latex": "\\frac{\\cos x-\\sin x}{\\cos x+\\sin x}=\\frac{\\cos x-\\sin x}{\\cos x+\\sin x}"
+        },
+        {
+          "id": "line_1796605130559",
+          "latex": "LS=RS,QED"
+        }
+      ]
+    },
+    {
+      "id": "block_1796605387522",
+      "type": "math",
+      "latex": "",
+      "lines": [
+        {
+          "id": "line_1796605387522",
+          "latex": ""
+        }
+      ]
+    }
+  ]
+}

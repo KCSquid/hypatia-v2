@@ -1,0 +1,148 @@
+/**
+ * Pure, immutable operations on a page's block list. The store wraps these;
+ * keeping them pure makes them easy to test and impossible to apply to a
+ * stale snapshot by accident (the store always passes its current state).
+ */
+import { newId, type Block, type Line, type MathBlock } from "../format/schema";
+
+export type Dir = -1 | 1;
+
+/** Something the caret can sit in: a math line, a text block or a divider. */
+export type Target =
+  | { kind: "line"; blockId: string; lineId: string }
+  | { kind: "text"; blockId: string }
+  | { kind: "divider"; blockId: string };
+
+export const targetId = (t: Target): string => (t.kind === "line" ? t.lineId : t.blockId);
+
+export function newMathBlock(latex = ""): MathBlock {
+  return { id: newId(), kind: "math", lines: [{ id: newId(), latex }] };
+}
+
+export function targets(blocks: Block[]): Target[] {
+  return blocks.flatMap((b): Target[] =>
+    b.kind === "math"
+      ? b.lines.map((l) => ({ kind: "line", blockId: b.id, lineId: l.id }))
+      : [{ kind: b.kind, blockId: b.id }],
+  );
+}
+
+export function neighbour(blocks: Block[], id: string, dir: Dir): Target | null {
+  const all = targets(blocks);
+  const i = all.findIndex((t) => targetId(t) === id);
+  if (i < 0) return null;
+  return all[i + dir] ?? null;
+}
+
+export function findLine(blocks: Block[], lineId: string): { block: MathBlock; index: number } | null {
+  for (const b of blocks) {
+    if (b.kind !== "math") continue;
+    const index = b.lines.findIndex((l) => l.id === lineId);
+    if (index >= 0) return { block: b, index };
+  }
+  return null;
+}
+
+const mapBlock = (blocks: Block[], id: string, fn: (b: Block) => Block): Block[] =>
+  blocks.map((b) => (b.id === id ? fn(b) : b));
+
+const mapMath = (blocks: Block[], id: string, fn: (b: MathBlock) => MathBlock): Block[] =>
+  mapBlock(blocks, id, (b) => (b.kind === "math" ? fn(b) : b));
+
+export function setLineLatex(blocks: Block[], blockId: string, lineId: string, latex: string): Block[] {
+  return mapMath(blocks, blockId, (b) => ({
+    ...b,
+    lines: b.lines.map((l) => (l.id === lineId ? { ...l, latex } : l)),
+  }));
+}
+
+export function setText(blocks: Block[], blockId: string, text: string): Block[] {
+  return mapBlock(blocks, blockId, (b) => (b.kind === "text" ? { ...b, text } : b));
+}
+
+export function insertLineAfter(blocks: Block[], blockId: string, lineId: string, line: Line): Block[] {
+  return mapMath(blocks, blockId, (b) => {
+    const i = b.lines.findIndex((l) => l.id === lineId);
+    const lines = [...b.lines];
+    lines.splice(i + 1, 0, line);
+    return { ...b, lines };
+  });
+}
+
+/** Removes a line; removes the whole block when it was the last line. */
+export function deleteLine(blocks: Block[], blockId: string, lineId: string): Block[] {
+  const block = blocks.find((b) => b.id === blockId);
+  if (!block || block.kind !== "math") return blocks;
+  if (block.lines.length <= 1) return deleteBlock(blocks, blockId);
+  return mapMath(blocks, blockId, (b) => ({ ...b, lines: b.lines.filter((l) => l.id !== lineId) }));
+}
+
+export function insertBlockAfter(blocks: Block[], afterId: string | null, block: Block): Block[] {
+  const i = afterId ? blocks.findIndex((b) => b.id === afterId) : -1;
+  const next = [...blocks];
+  next.splice(i < 0 ? blocks.length : i + 1, 0, block);
+  return next;
+}
+
+export function deleteBlock(blocks: Block[], blockId: string): Block[] {
+  return blocks.filter((b) => b.id !== blockId);
+}
+
+export function moveBlock(blocks: Block[], blockId: string, dir: Dir): Block[] {
+  const i = blocks.findIndex((b) => b.id === blockId);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= blocks.length) return blocks;
+  const next = [...blocks];
+  [next[i], next[j]] = [next[j], next[i]];
+  return next;
+}
+
+/**
+ * Moves a line within its block. At the block's edge it crosses into the
+ * neighbouring math block (or a new block if the neighbour is not math); a
+ * block left empty is removed. Returns the block the line ended up in.
+ */
+export function moveLine(
+  blocks: Block[],
+  blockId: string,
+  lineId: string,
+  dir: Dir,
+): { blocks: Block[]; blockId: string } {
+  const bi = blocks.findIndex((b) => b.id === blockId);
+  const block = blocks[bi];
+  if (!block || block.kind !== "math") return { blocks, blockId };
+  const li = block.lines.findIndex((l) => l.id === lineId);
+  const lj = li + dir;
+
+  if (lj >= 0 && lj < block.lines.length) {
+    const lines = [...block.lines];
+    [lines[li], lines[lj]] = [lines[lj], lines[li]];
+    return { blocks: mapMath(blocks, blockId, (b) => ({ ...b, lines })), blockId };
+  }
+
+  // Crossing the edge of the block.
+  const line = block.lines[li];
+  const neighbourBlock = blocks[bi + dir];
+  if (!neighbourBlock && block.lines.length === 1) return { blocks, blockId };
+
+  let next = blocks;
+  let destId: string;
+  if (neighbourBlock?.kind === "math") {
+    destId = neighbourBlock.id;
+    next = mapMath(next, destId, (b) => ({
+      ...b,
+      lines: dir === -1 ? [...b.lines, line] : [line, ...b.lines],
+    }));
+  } else {
+    // Hop over a text block or divider (or off the end) into a new math block.
+    const fresh: MathBlock = { id: newId(), kind: "math", lines: [line] };
+    destId = fresh.id;
+    const at = dir === -1 ? bi - 1 : bi + 1;
+    next = [...next];
+    next.splice(dir === -1 ? Math.max(0, at) : at + (neighbourBlock ? 1 : 0), 0, fresh);
+  }
+  next = block.lines.length === 1
+    ? deleteBlock(next, blockId)
+    : mapMath(next, blockId, (b) => ({ ...b, lines: b.lines.filter((l) => l.id !== lineId) }));
+  return { blocks: next, blockId: destId };
+}
