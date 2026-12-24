@@ -9,17 +9,23 @@
  * Shift doesn't change them: "Minus", "Slash", "Backslash", "S".
  */
 
+export const isMac =
+  typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+
 /** Where a binding applies. "line" = a math line, "text" = a text block,
- *  "divider" = a focused divider, "block" = any of those three, "global" = anywhere. */
-export type Scope = "global" | "block" | "line" | "text" | "divider";
+ *  "divider" = a focused divider, "division" = a cell of a division table,
+ *  "sketch" = a sketch, "block" = any of those, "global" = anywhere. */
+export type Scope = "global" | "block" | "line" | "text" | "divider" | "division" | "sketch";
 
 export type CommandId =
   | "line.new"
   | "line.accept"
   | "line.deleteIfEmpty"
-  | "line.simplify"
-  | "line.expand"
-  | "line.factor"
+  | "line.synthetic"
+  | "line.longDivision"
+  | "cell.next"
+  | "cell.prev"
+  | "cell.back"
   | "nav.up"
   | "nav.down"
   | "item.moveUp"
@@ -29,6 +35,24 @@ export type CommandId =
   | "block.newMath"
   | "block.newText"
   | "block.divider"
+  | "block.sketch"
+  | "sketch.pen"
+  | "sketch.line"
+  | "sketch.dashed"
+  | "sketch.extend"
+  | "sketch.open"
+  | "sketch.point"
+  | "sketch.move"
+  | "sketch.color"
+  | "sketch.label"
+  | "sketch.note"
+  | "sketch.eraser"
+  | "sketch.zoomIn"
+  | "sketch.zoomOut"
+  | "sketch.zoomHome"
+  | "sketch.full"
+  | "sketch.exitFull"
+  | "sketch.done"
   | "block.delete"
   | "edit.undo"
   | "edit.redo"
@@ -40,7 +64,7 @@ export interface Binding {
   command: CommandId;
   keys: string[];
   scope: Scope;
-  group: "Writing" | "Moving around" | "Math" | "App";
+  group: "Writing" | "Moving around" | "Math" | "Division tables" | "Sketches" | "App";
   label: string;
   /** Handled inside the math field (e.g. via MathLive's move-out event)
    *  rather than by the global dispatcher; listed for the shortcut sheet. */
@@ -54,7 +78,9 @@ export const KEYMAP: Binding[] = [
   { command: "block.newText", keys: ["Mod+Shift+Enter"], scope: "global", group: "Writing", label: "New text block below" },
   { command: "block.newMath", keys: ["Enter"], scope: "text", group: "Writing", label: "In text: new math block (Shift+Enter for a new paragraph)" },
   { command: "block.divider", keys: ["Mod+Shift+Minus"], scope: "global", group: "Writing", label: "Insert divider" },
-  { command: "line.deleteIfEmpty", keys: ["Backspace"], scope: "block", group: "Writing", label: "Delete an empty line, text block or divider" },
+  // Before line.deleteIfEmpty: Backspace steps back through blank cells first.
+  { command: "cell.back", keys: ["Backspace"], scope: "division", group: "Division tables", label: "In a blank cell: previous cell" },
+  { command: "line.deleteIfEmpty", keys: ["Backspace"], scope: "block", group: "Writing", label: "Delete an empty line, text block, divider, table or sketch" },
   { command: "block.delete", keys: ["Mod+Shift+Backspace"], scope: "block", group: "Writing", label: "Delete block" },
   { command: "edit.undo", keys: ["Mod+Z"], scope: "global", group: "Writing", label: "Undo (inside a line: undo typing)" },
   { command: "edit.redo", keys: ["Mod+Shift+Z", "Mod+Y"], scope: "global", group: "Writing", label: "Redo" },
@@ -68,10 +94,31 @@ export const KEYMAP: Binding[] = [
   { command: "block.moveDown", keys: ["Alt+Shift+ArrowDown"], scope: "block", group: "Moving around", label: "Move block down" },
 
   // Math
-  { command: "line.accept", keys: ["Tab"], scope: "line", group: "Math", label: "Accept the suggested answer" },
-  { command: "line.simplify", keys: ["Mod+Shift+S"], scope: "line", group: "Math", label: "Simplify (result goes on a new line)" },
-  { command: "line.expand", keys: ["Mod+Shift+E"], scope: "line", group: "Math", label: "Expand" },
-  { command: "line.factor", keys: ["Mod+Shift+F"], scope: "line", group: "Math", label: "Factor" },
+  { command: "line.accept", keys: ["Tab"], scope: "line", group: "Math", label: "Accept the calculator answer after =" },
+  { command: "line.synthetic", keys: ["Mod+Shift+S"], scope: "line", group: "Division tables", label: "Synthetic division table for this line" },
+  { command: "line.longDivision", keys: ["Mod+Shift+L"], scope: "line", group: "Division tables", label: "Long division table for this line" },
+  { command: "cell.next", keys: ["Space", "Enter", "Tab"], scope: "division", group: "Division tables", label: "Next cell (after the last: new line below)" },
+  { command: "cell.prev", keys: ["Shift+Tab"], scope: "division", group: "Division tables", label: "Previous cell" },
+
+  // Sketches
+  { command: "block.sketch", keys: ["Mod+Shift+G"], scope: "global", group: "Sketches", label: "New graph below" },
+  { command: "sketch.pen", keys: ["P"], scope: "sketch", group: "Sketches", label: "Pen (click for a dot, Shift for a straight line that snaps to points, hold " + (isMac ? "⌘" : "Ctrl") + " to see where you are)" },
+  { command: "sketch.line", keys: ["S"], scope: "sketch", group: "Sketches", label: "Straight line" },
+  { command: "sketch.dashed", keys: ["D"], scope: "sketch", group: "Sketches", label: "Dashed line, for asymptotes" },
+  { command: "sketch.extend", keys: ["X"], scope: "sketch", group: "Sketches", label: "Extend: click a straight line to make it endless, and again to undo that" },
+  { command: "sketch.open", keys: ["O"], scope: "sketch", group: "Sketches", label: "Open circle, for holes and endpoints" },
+  { command: "sketch.point", keys: ["A"], scope: "sketch", group: "Sketches", label: "Add a point by typing it; it does math too, like 2^3-7, 0" },
+  { command: "sketch.move", keys: ["M"], scope: "sketch", group: "Sketches", label: "Move a dot or label, or drag the graph itself (click a dot to type a new place)" },
+  { command: "sketch.color", keys: ["1", "2", "3", "4", "5", "6", "7", "0"], scope: "sketch", group: "Sketches", label: "Red, blue, green, yellow, orange, purple, pink, black/white" },
+  { command: "sketch.label", keys: ["L"], scope: "sketch", group: "Sketches", label: "Label (click where it goes, then type)" },
+  { command: "sketch.note", keys: ["N"], scope: "sketch", group: "Sketches", label: "Sticky note (drag to move, drag the corner to resize)" },
+  { command: "sketch.eraser", keys: ["E"], scope: "sketch", group: "Sketches", label: "Eraser" },
+  { command: "sketch.zoomIn", keys: ["="], scope: "sketch", group: "Sketches", label: "Zoom in (or scroll up over the graph)" },
+  { command: "sketch.zoomOut", keys: ["Minus"], scope: "sketch", group: "Sketches", label: "Zoom out (or scroll down)" },
+  { command: "sketch.zoomHome", keys: ["Home"], scope: "sketch", group: "Sketches", label: "Back to the first view" },
+  { command: "sketch.full", keys: ["F"], scope: "sketch", group: "Sketches", label: "Open the graph full screen to draw, and back" },
+  { command: "sketch.exitFull", keys: ["Escape"], scope: "sketch", group: "Sketches", label: "Leave full screen" },
+  { command: "sketch.done", keys: ["Enter"], scope: "sketch", group: "Sketches", label: "Finish typing, or move on to the line below" },
 
   // App
   { command: "app.palette", keys: ["Mod+K"], scope: "global", group: "App", label: "Command palette: pages, settings, export, import" },
@@ -79,13 +126,11 @@ export const KEYMAP: Binding[] = [
   { command: "app.shortcuts", keys: ["Mod+Slash"], scope: "global", group: "App", label: "Show shortcuts" },
 ];
 
-export const isMac =
-  typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
-
 const CODE_KEYS: Record<string, string> = {
   Minus: "Minus",
   Slash: "Slash",
   Backslash: "Backslash",
+  Space: "Space",
 };
 
 /** True if the event matches one key combo like "Mod+Shift+S". */
@@ -114,6 +159,7 @@ const LABELS: Record<string, string> = {
   Slash: "/",
   Backslash: "\\",
   Backspace: "Backspace",
+  Escape: "Esc",
 };
 
 /** "Mod+Shift+S" → ["Ctrl", "Shift", "S"] for display. */

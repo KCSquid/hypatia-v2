@@ -1,15 +1,16 @@
 /**
- * Convert any Hypatia export (v0, v1, v2) to the current v2 format.
+ * Convert any Hypatia export to the current format.
  *
  *   pnpm convert <in.json> [out.json]
  *
  * Without out.json the result is written next to the input as
- * <name>.v2.json. A file holding several pages is written as a backup
+ * <name>.v3.json. A file holding several pages is written as a backup
  * ({ pages: [...] }); a single page as { page: {...} }.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { MigrationError, exportAll, exportPage, migrate } from "../src/format/migrate";
+import { FORMAT_VERSION } from "../src/format/schema";
 
 function main(argv: string[]): number {
   const [input, output] = argv;
@@ -20,7 +21,7 @@ function main(argv: string[]): number {
   const inPath = resolve(input);
   const outPath = output
     ? resolve(output)
-    : join(dirname(inPath), `${basename(inPath, extname(inPath))}.v2.json`);
+    : join(dirname(inPath), `${basename(inPath, extname(inPath))}.v${FORMAT_VERSION}.json`);
 
   let json: unknown;
   try {

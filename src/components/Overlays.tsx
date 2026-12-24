@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { exportCurrent, exportEverything, pickAndImport } from "../files";
 import { KEYMAP, keyLabels, shortcutText, type Binding } from "../keymap";
-import { createPage, deletePage, openPage, redo, undo, useNotebook } from "../store/notebook";
-import { toggleAngle, toggleSidebar, toggleTheme, useSettings } from "../store/settings";
+import { addSketch, createPage, deletePage, openPage, redo, undo, useNotebook } from "../store/notebook";
+import { toggleAngle, toggleAnswers, toggleSidebar, toggleTheme, useSettings } from "../store/settings";
 import { closePalette, closeShortcuts, dismissToast, toggleShortcuts, useUI } from "../store/ui";
 import { requestFocus } from "../editor/focus";
 
@@ -24,6 +24,7 @@ function PaletteInner() {
   const current = useNotebook((s) => s.page);
   const theme = useSettings((s) => s.theme);
   const angle = useSettings((s) => s.angle);
+  const answers = useSettings((s) => s.answers);
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
@@ -35,9 +36,11 @@ function PaletteInner() {
       .map((p) => ({ id: `page:${p.id}`, label: p.title || "Untitled", hint: "Page", run: () => void openPage(p.id) }));
     const commands: PaletteItem[] = [
       { id: "new", label: "New page", run: () => void createPage() },
+      { id: "sketch", label: "New sketch", hint: shortcutText("block.sketch"), run: () => addSketch(null) },
       { id: "rename", label: "Rename page", run: () => requestFocus("title") },
       { id: "theme", label: theme === "dark" ? "Switch to light theme" : "Switch to dark theme", run: toggleTheme },
       { id: "angle", label: angle === "deg" ? "Use radians" : "Use degrees", run: toggleAngle },
+      { id: "answers", label: answers === "fraction" ? "Answer in decimals" : "Answer in fractions", run: toggleAnswers },
       { id: "export", label: "Export page", run: () => void exportCurrent() },
       { id: "exportAll", label: "Export all pages (backup)", run: () => void exportEverything() },
       { id: "import", label: "Import…", run: pickAndImport },
@@ -53,7 +56,7 @@ function PaletteInner() {
     const q = query.trim().toLowerCase();
     if (!q) return all;
     return all.filter((i) => q.split(/\s+/).every((w) => i.label.toLowerCase().includes(w)));
-  }, [pages, current, theme, angle, query]);
+  }, [pages, current, theme, angle, answers, query]);
 
   const selected = Math.min(index, Math.max(0, items.length - 1));
 

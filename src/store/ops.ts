@@ -3,15 +3,18 @@
  * keeping them pure makes them easy to test and impossible to apply to a
  * stale snapshot by accident (the store always passes its current state).
  */
-import { newId, type Block, type Line, type MathBlock } from "../format/schema";
+import { newId, type Block, type Line, type MathBlock, type SketchBlock, type SketchDrawing } from "../format/schema";
 
 export type Dir = -1 | 1;
 
-/** Something the caret can sit in: a math line, a text block or a divider. */
+/** Something the caret can sit in: a math line, a text block, a
+ *  divider, a division table (which tracks its own cells) or a sketch. */
 export type Target =
   | { kind: "line"; blockId: string; lineId: string }
   | { kind: "text"; blockId: string }
-  | { kind: "divider"; blockId: string };
+  | { kind: "divider"; blockId: string }
+  | { kind: "division"; blockId: string }
+  | { kind: "sketch"; blockId: string };
 
 export const targetId = (t: Target): string => (t.kind === "line" ? t.lineId : t.blockId);
 
@@ -67,6 +70,39 @@ export function insertLineAfter(blocks: Block[], blockId: string, lineId: string
     lines.splice(i + 1, 0, line);
     return { ...b, lines };
   });
+}
+
+export function setCell(blocks: Block[], blockId: string, key: string, value: string): Block[] {
+  return mapBlock(blocks, blockId, (b) => {
+    if (b.kind !== "division") return b;
+    const cells = { ...b.cells };
+    if (value) cells[key] = value;
+    else delete cells[key];
+    return { ...b, cells };
+  });
+}
+
+export function setSketchView(blocks: Block[], blockId: string, view: SketchBlock["view"]): Block[] {
+  return mapBlock(blocks, blockId, (b) => (b.kind === "sketch" ? { ...b, view } : b));
+}
+
+export function setSketch(blocks: Block[], blockId: string, drawing: SketchDrawing): Block[] {
+  return mapBlock(blocks, blockId, (b) => (b.kind === "sketch" ? { ...b, ...drawing } : b));
+}
+
+/** Inserts a block right under a line. Lines below it move to a new math
+ *  block after the inserted one. */
+export function insertBlockAfterLine(blocks: Block[], blockId: string, lineId: string, block: Block): Block[] {
+  const host = blocks.find((b) => b.id === blockId);
+  if (host?.kind !== "math") return insertBlockAfter(blocks, blockId, block);
+  const cut = host.lines.findIndex((l) => l.id === lineId) + 1;
+  const rest = host.lines.slice(cut);
+  if (cut === 0 || rest.length === 0) return insertBlockAfter(blocks, blockId, block);
+  return blocks.flatMap((b): Block[] =>
+    b.id === blockId
+      ? [{ ...host, lines: host.lines.slice(0, cut) }, block, { id: newId(), kind: "math", lines: rest }]
+      : [b],
+  );
 }
 
 /** Removes a line; removes the whole block when it was the last line. */

@@ -1,3 +1,9 @@
+@font-face {
+  font-family: "Handwriting";
+  src: url("./assets/handwriting.otf") format("opentype");
+  font-display: swap;
+}
+
 /* Theme: colours only through these tokens, switched by [data-theme]. */
 :root,
 [data-theme="dark"] {
@@ -10,6 +16,13 @@
   --border: #2a2a2f;
   --accent: #8ab4ff;
   --danger: #ff7a7a;
+  --ink-red: #ff7a7a;
+  --ink-blue: #8ab4ff;
+  --ink-green: #6fd08c;
+  --ink-yellow: #f5d565;
+  --ink-orange: #ffa45c;
+  --ink-purple: #b99bff;
+  --ink-pink: #ff8fc8;
   --shadow: 0 8px 32px rgb(0 0 0 / 0.45);
   color-scheme: dark;
 }
@@ -24,6 +37,14 @@
   --border: #e4e4e7;
   --accent: #2563eb;
   --danger: #dc2626;
+  --ink-red: #dc2626;
+  --ink-blue: #2563eb;
+  --ink-green: #15803d;
+  /* True yellow is close to invisible on white. */
+  --ink-yellow: #b98500;
+  --ink-orange: #ea580c;
+  --ink-purple: #7c3aed;
+  --ink-pink: #db2777;
   --shadow: 0 8px 32px rgb(0 0 0 / 0.12);
   color-scheme: light;
 }
@@ -413,23 +434,6 @@ math-field::part(content) {
   margin-left: calc(-1 * var(--s2));
 }
 
-.flash {
-  font-size: var(--text-xs);
-  color: var(--muted);
-  white-space: nowrap;
-  animation: fade 2s ease forwards;
-}
-
-@keyframes fade {
-  0%,
-  70% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
 .text-input {
   flex: 1;
   resize: none;
@@ -458,6 +462,752 @@ math-field::part(content) {
   background:
     linear-gradient(var(--accent), var(--accent)) center / 100% 1px no-repeat,
     color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+/* Division tables: one grid, column 1 for the divisor. */
+.block-division {
+  border: 1px solid transparent;
+}
+
+.block-division:focus-within {
+  border-color: var(--border);
+  background: var(--bg-elev);
+}
+
+.block-division > .line {
+  cursor: default;
+}
+
+.block-division .row-actions {
+  top: var(--s1);
+  transform: none;
+}
+
+.division {
+  display: grid;
+  align-items: center;
+  overflow-x: auto;
+  padding: var(--s1) 0;
+  font-size: var(--text-math);
+}
+
+.division-side {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  padding-right: var(--s3);
+  border-right: 1px solid var(--muted);
+}
+
+.division-given,
+.division-cell {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 36px;
+  padding: 2px var(--s1);
+  white-space: nowrap;
+}
+
+/* Same right-hand inset as the text inside an input, so columns line up. */
+.division-given {
+  padding-right: calc(var(--s1) + var(--s2));
+}
+
+.division-long .division-given {
+  padding-right: var(--s1);
+}
+
+.division-cell input {
+  min-width: 56px;
+  field-sizing: content;
+  height: 32px;
+  padding: 0 var(--s2);
+  text-align: right;
+  font-family: KaTeX_Main, serif;
+  color: var(--fg);
+  background: var(--bg-hover);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  outline: none;
+}
+
+.division-cell input:focus {
+  border-color: var(--accent);
+}
+
+.division-cell input[aria-invalid="true"] {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.division-power {
+  margin-left: 2px;
+  color: var(--muted);
+}
+
+.division-power[data-hidden] {
+  visibility: hidden;
+}
+
+.division-rule {
+  align-self: start;
+  height: 1px;
+  background: var(--muted);
+}
+
+.division-minus {
+  justify-self: end;
+  color: var(--muted);
+}
+
+.division-note {
+  margin: 0;
+  padding: 0 var(--s3);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.division-note:not(:empty) {
+  padding-bottom: var(--s1);
+}
+
+/* Sketches */
+.block-sketch {
+  border: 1px solid transparent;
+}
+
+.block-sketch:focus-within {
+  border-color: var(--border);
+  background: var(--bg-elev);
+}
+
+.block-sketch > .line {
+  cursor: default;
+}
+
+.block-sketch .row-actions {
+  top: var(--s1);
+  transform: none;
+}
+
+.sketch {
+  width: 100%;
+  max-width: 640px;
+  outline: none;
+}
+
+.sketch-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  border: 0;
+  background: none;
+  border-radius: 6px;
+  padding: 6px;
+  font-size: var(--text-sm);
+  color: var(--muted);
+  white-space: nowrap;
+  text-align: left;
+}
+
+.sketch-btn:hover:not(:disabled) {
+  color: var(--fg);
+}
+
+.sketch-btn[aria-pressed="true"] {
+  background: var(--bg-hover);
+  color: var(--fg);
+}
+
+.sketch-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.icon {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sketch[data-tool="move"] .sketch-canvas > svg {
+  cursor: grab;
+}
+
+.sketch[data-tool="move"] .sketch-canvas > svg:active {
+  cursor: grabbing;
+}
+
+.sketch-canvas {
+  position: relative;
+  aspect-ratio: 640 / 440;
+  overflow: clip; /* not even scrolled by typing near the edge */
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.sketch-canvas > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+  cursor: crosshair;
+}
+
+.sketch[data-tool="label"] .sketch-canvas > svg {
+  cursor: text;
+}
+
+.sketch[data-tool="extend"] .sketch-canvas > svg {
+  cursor: pointer;
+}
+
+/* What a click with Extend would add. */
+.sketch-would-extend {
+  opacity: 0.4;
+}
+
+.sketch[data-tool="eraser"] .sketch-canvas > svg {
+  cursor: none;
+}
+
+.sketch-canvas > svg path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sketch-canvas .sketch-grid {
+  stroke: var(--border);
+  stroke-width: calc(0.5px * var(--ink, 1));
+}
+
+.sketch-canvas .sketch-axis {
+  stroke: var(--muted);
+  stroke-width: calc(1.25px * var(--ink, 1));
+}
+
+.sketch-axis-name {
+  fill: var(--muted);
+  font: italic calc(16px * var(--ink, 1)) KaTeX_Math, serif;
+}
+
+.sketch-number {
+  fill: var(--muted);
+  stroke: var(--bg);
+  stroke-width: calc(3px * var(--ink, 1));
+  paint-order: stroke;
+  font-size: calc(11px * var(--ink, 1));
+}
+
+.sketch-solid,
+.sketch-dot {
+  color: var(--accent);
+}
+
+.sketch-dashed {
+  color: var(--fg);
+}
+
+.sketch .ink-ink {
+  color: var(--fg);
+}
+
+.sketch .ink-red {
+  color: var(--ink-red);
+}
+
+.sketch .ink-blue {
+  color: var(--ink-blue);
+}
+
+.sketch .ink-green {
+  color: var(--ink-green);
+}
+
+.sketch .ink-yellow {
+  color: var(--ink-yellow);
+}
+
+.sketch .ink-orange {
+  color: var(--ink-orange);
+}
+
+.sketch .ink-purple {
+  color: var(--ink-purple);
+}
+
+.sketch .ink-pink {
+  color: var(--ink-pink);
+}
+
+.sketch-canvas .sketch-solid {
+  stroke: currentColor;
+  stroke-width: calc(2.5px * var(--ink, 1));
+}
+
+.sketch-canvas .sketch-dashed {
+  stroke: currentColor;
+  stroke-width: calc(1.5px * var(--ink, 1));
+  stroke-dasharray: calc(7px * var(--ink, 1)) calc(6px * var(--ink, 1));
+}
+
+.sketch-dot {
+  r: calc(5px * var(--ink, 1));
+  fill: currentColor;
+}
+
+.sketch-open {
+  fill: var(--bg);
+  stroke: currentColor;
+  stroke-width: calc(2px * var(--ink, 1));
+}
+
+/* Where a dot will land, or the dot being edited. */
+.sketch-ring {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: calc(1.5px * var(--ink, 1));
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.sketch-readout {
+  position: absolute;
+  z-index: 1;
+  transform: translate(10px, calc(-100% - 8px));
+  padding: 2px var(--s2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-elev);
+  color: var(--fg);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.sketch-readout[data-left] {
+  transform: translate(calc(-100% - 10px), calc(-100% - 8px));
+}
+
+.sketch-readout[data-below] {
+  transform: translate(10px, 10px);
+}
+
+.sketch-readout[data-left][data-below] {
+  transform: translate(calc(-100% - 10px), 10px);
+}
+
+.sketch-swatches {
+  display: flex;
+  margin: 0 var(--s1);
+}
+
+.sketch-swatches button {
+  border: 0;
+  background: none;
+  padding: 5px 4px;
+}
+
+.sketch-swatches button::before {
+  content: "";
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.sketch-swatches button[aria-pressed="true"]::before {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.sketch-steps {
+  display: flex;
+  gap: var(--s2);
+  margin-left: auto;
+}
+
+.sketch-field {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+.sketch-field input {
+  width: 44px;
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  outline: none;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: var(--text-sm);
+}
+
+.sketch-field input:focus {
+  border-color: var(--accent);
+}
+
+/* On the page a graph is a preview that opens on click. */
+.sketch:not([data-full]) .sketch-canvas {
+  cursor: pointer;
+}
+
+.sketch:not([data-full]) .sketch-canvas > :not(.sketch-open-hint) {
+  pointer-events: none;
+}
+
+.sketch:not([data-full]):focus-visible .sketch-canvas,
+.sketch:not([data-full]) .sketch-canvas:hover {
+  border-color: var(--accent);
+}
+
+.sketch-open-hint {
+  position: absolute;
+  z-index: 1;
+  top: var(--s2);
+  right: var(--s2);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+/* Sticky notes: paper colours are the same in both themes. */
+.sketch-note {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  color: #2b2620;
+  font-family: "Handwriting", cursive;
+  line-height: 1.25;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.25), 0 6px 14px -4px rgb(0 0 0 / 0.35);
+  touch-action: none;
+  user-select: none;
+}
+
+.sketch-note[data-editable] {
+  cursor: grab;
+}
+
+.sketch-note[data-editable]:active {
+  cursor: grabbing;
+}
+
+.note-yellow {
+  --paper: #ffe97a;
+}
+
+.note-pink {
+  --paper: #ffb8d2;
+}
+
+.note-blue {
+  --paper: #a9d9ff;
+}
+
+.note-green {
+  --paper: #bfe8a5;
+}
+
+.sketch-note-strip {
+  flex: none;
+  background: rgb(0 0 0 / 0.07);
+}
+
+.sketch-note-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  height: 100%;
+  padding: 0 0.35em;
+  opacity: 0;
+}
+
+.sketch-note:hover .sketch-note-buttons,
+.sketch-note:focus-within .sketch-note-buttons {
+  opacity: 1;
+}
+
+.sketch-note-buttons button {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: 0.45em;
+  height: 0.45em;
+  padding: 0;
+  border: 1px solid rgb(0 0 0 / 0.35);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+/* Easier to hit than they look. */
+.sketch-note-buttons button::after {
+  content: "";
+  position: absolute;
+  inset: -0.2em;
+}
+
+.sketch-note-buttons button[aria-pressed="true"] {
+  border-color: rgb(0 0 0 / 0.8);
+}
+
+.sketch-note-buttons .sketch-note-delete {
+  display: grid;
+  width: 0.6em;
+  height: 0.6em;
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+.sketch-note textarea {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  padding: 0.35em 0.5em;
+  border: 0;
+  outline: none;
+  resize: none;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(0 0 0 / 0.3) transparent;
+  background: none;
+  font: inherit;
+  color: inherit;
+  /* Until you are typing, the note itself takes the mouse, to be dragged. */
+  pointer-events: none;
+}
+
+.sketch-note textarea:focus {
+  pointer-events: auto;
+  user-select: text;
+}
+
+.sketch-note textarea::placeholder {
+  color: rgb(0 0 0 / 0.4);
+}
+
+.sketch-note-corner {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  /* The grip is bigger than the fold that marks it. */
+  width: max(1em, 14px);
+  height: max(1em, 14px);
+  cursor: nwse-resize;
+}
+
+.sketch-note-corner::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 0.5em;
+  height: 0.5em;
+  background: linear-gradient(135deg, transparent 50%, rgb(0 0 0 / 0.18) 50%);
+}
+
+/* Full screen: over the whole app, but under the palette and messages. Tools
+   on the left, settings on the right, and the graph takes all the rest. */
+.sketch[data-full] {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  grid-template-columns: 176px minmax(0, 1fr) 216px;
+  gap: var(--s4);
+  max-width: none;
+  padding: var(--s4);
+  background: var(--bg-elev);
+}
+
+.sketch[data-full] .sketch-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  min-height: 0;
+}
+
+.sketch[data-full] .sketch-canvas {
+  flex: 1;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+
+.sketch[data-full] .sketch-label {
+  font-size: 20px;
+}
+
+.sketch-above {
+  flex: none;
+  max-height: min(112px, 18vh);
+  overflow: auto;
+  font-size: var(--text-math);
+}
+
+.sketch-above > div {
+  padding: var(--s1) 0;
+}
+
+.sketch-rail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.sketch-rail .sketch-btn {
+  gap: var(--s3);
+  padding: 10px var(--s3);
+  font-size: 15px;
+}
+
+.sketch-rail .sketch-btn kbd {
+  margin-left: auto;
+}
+
+.sketch-rail-end {
+  margin-top: auto;
+}
+
+.sketch-panel section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  padding: var(--s3) var(--s3) var(--s4);
+  border-top: 1px solid var(--border);
+}
+
+.sketch-panel section > .sketch-btn {
+  margin-inline: calc(-1 * var(--s3));
+}
+
+.sketch-panel h3 {
+  margin: 0 0 var(--s1);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.sketch-panel .sketch-swatches {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 0;
+}
+
+.sketch-panel .sketch-swatches button {
+  display: grid;
+  place-items: center;
+  padding: 10px 0;
+}
+
+.sketch-panel .sketch-swatches button::before {
+  width: 24px;
+  height: 24px;
+}
+
+.sketch-panel .sketch-field {
+  justify-content: space-between;
+  font-size: var(--text-sm);
+}
+
+.sketch-panel .sketch-field input {
+  width: 96px;
+  padding: 6px 10px;
+  font-size: 15px;
+}
+
+.sketch-panel .sketch-steps {
+  flex-direction: column;
+  margin: 0;
+}
+
+/* Wide enough for a calculation, with its result below. */
+.sketch-panel .sketch-entry {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.sketch-panel .sketch-entry input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.sketch-entry output {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 15px;
+  color: var(--fg);
+}
+
+.sketch-panel .sketch-entry span {
+  font-size: var(--text-xs);
+}
+
+.sketch-zoom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 15px;
+}
+
+@media (max-width: 860px) {
+  .sketch[data-full] {
+    grid-template-columns: auto minmax(0, 1fr) 176px;
+    gap: var(--s2);
+    padding: var(--s2);
+  }
+
+  .sketch-rail:not(.sketch-panel) .sketch-btn > :not(.icon) {
+    display: none;
+  }
+}
+
+.main:has(.sketch[data-full]) {
+  overflow: hidden;
+}
+
+/* Labels only catch the pointer while the label tool is on, so you can draw
+   straight through them. */
+.sketch-label {
+  position: absolute;
+  transform: translateY(-50%);
+  min-width: 24px;
+  field-sizing: content;
+  padding: 0 var(--s1);
+  border: 0;
+  border-radius: 4px;
+  outline: none;
+  background: none;
+  font: 16px KaTeX_Main, serif;
+  color: var(--fg);
+  pointer-events: none;
+}
+
+.sketch[data-tool="label"] .sketch-label {
+  pointer-events: auto;
+}
+
+.sketch-label:focus {
+  background: var(--bg-hover);
 }
 
 /* The one per-row action spot: right edge, inside the block. */

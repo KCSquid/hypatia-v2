@@ -11,6 +11,8 @@
  */
 export type Caret = "start" | "end";
 
+export type SketchTool = "pen" | "line" | "dashed" | "extend" | "open" | "move" | "label" | "note" | "eraser";
+
 export interface EditorHandle {
   focus(at: Caret): void;
   /** True for math fields: focus lands later and the field calls
@@ -21,6 +23,28 @@ export interface EditorHandle {
   /** Math lines only: the field's live value. */
   getValue?(): string;
   isEmpty(): boolean;
+  /** Division tables only: moving between cells. Moves return false when
+   *  there is no cell that way. */
+  cells?: {
+    currentIsBlank(): boolean;
+    step(dir: 1 | -1): boolean;
+    moveRow(dir: 1 | -1): boolean;
+  };
+  /** Sketches only. Undo and redo return false when there is nothing left. */
+  sketch?: {
+    setTool(tool: SketchTool): void;
+    /** 0 is black/white, 1 to 7 the colours. */
+    setColor(index: number): void;
+    /** Opens the box for typing exact coordinates. */
+    openPoint(): void;
+    /** Enter in the point box. Returns false when it isn't focused. */
+    enterPoint(): boolean;
+    isFull(): boolean;
+    setFull(full: boolean): void;
+    zoom(to: "in" | "out" | "home"): void;
+    undo(): boolean;
+    redo(): boolean;
+  };
 }
 
 export interface KeyRecord {
@@ -31,6 +55,12 @@ export interface KeyRecord {
   altKey: boolean;
   metaKey: boolean;
 }
+
+/** A new graph opens full screen as soon as it is on the page. */
+let openFull: string | null = null;
+export const requestFull = (id: string) => void (openFull = id);
+export const isFullRequested = (id: string): boolean => openFull === id;
+export const clearFullRequest = () => void (openFull = null);
 
 type Replayer = (keys: KeyRecord[]) => void;
 
@@ -72,7 +102,13 @@ export function getEditor(id: string): EditorHandle | undefined {
   return handles.get(id);
 }
 
+/** Where the app itself last sent the focus. */
+let intended: string | null = null;
+export const isIntendedFocus = (id: string | undefined): boolean => intended === id;
+export const intendFocus = (id: string) => void (intended = id);
+
 export function requestFocus(id: string, at: Caret = "end"): void {
+  intended = id;
   pending = { id, at };
   if (activeTargetId() !== id) beginTransfer(id);
   queueMicrotask(applyPending);

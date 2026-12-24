@@ -1,16 +1,18 @@
 import { ComputeEngine } from "@cortex-js/compute-engine";
+import { fractionAnswer, recognise } from "./exact";
 
 /**
- * The one ComputeEngine instance. Every operation (evaluate, simplify, expand,
- * factor) goes through it, so the angle unit applies everywhere. Never import
- * the library's free functions (`simplify`, `expandAll`, …): they use a
+ * The one ComputeEngine instance, so the angle unit applies everywhere. Never
+ * import the library's free functions (`evaluate`, `compile`, …): they use a
  * different, default engine.
+ *
+ * Hypatia is for learning: the engine is used as a calculator and to read what
+ * was typed, never to do algebra for the user.
  */
 const ce = new ComputeEngine();
 ce.angularUnit = "deg";
 
 export type AngleUnit = "deg" | "rad";
-export type TransformOp = "simplify" | "expand" | "factor";
 
 export function setAngleUnit(unit: AngleUnit): void {
   ce.angularUnit = unit;
@@ -19,6 +21,16 @@ export function setAngleUnit(unit: AngleUnit): void {
 export function getAngleUnit(): AngleUnit {
   return ce.angularUnit === "rad" ? "rad" : "deg";
 }
+
+export type AnswerForm = "fraction" | "decimal";
+let answerForm: AnswerForm = "fraction";
+
+export function setAnswerForm(form: AnswerForm): void {
+  answerForm = form;
+}
+
+/** The parts of MathJSON we read. */
+export type MathJson = number | string | { num: string } | [string, ...MathJson[]];
 
 type Expr = NonNullable<ReturnType<typeof ce.parse>>;
 
@@ -65,6 +77,11 @@ function toLatex(expr: Expr): string {
   return expr.toLatex({ digitGroupSeparator: "" });
 }
 
+/** The expression exactly as typed, before the engine reorders or simplifies it. */
+export function rawJson(latex: string): MathJson {
+  return ce.parse(latex, { form: "raw" }).json as MathJson;
+}
+
 /** Formats a JS number for display: at most 10 significant digits, no
  *  exponent notation in LaTeX. */
 function formatNumber(x: number): string {
@@ -77,45 +94,84 @@ function formatNumber(x: number): string {
 }
 
 const NON_VALUE_OPS = new Set(["Delimiter", "Sequence", "Tuple", "List", "Pair", "Triple"]);
-const FUNCTION_RE = /\\(sin|cos|tan|sec|csc|cot|arcsin|arccos|arctan|sinh|cosh|tanh|log|ln|exp|sqrt|pi)\b|\\exponentialE|\./;
-const FRACTION_RE = /\\frac|\/|\\div/;
+const FUNCTION_RE = /\\(sin|cos|tan|sec|csc|cot|arcsin|arccos|arctan|sinh|cosh|tanh|log|ln|exp|sqrt|pi)\b|\\exponentialE/;
+const TRIG_RE = /\\(sin|cos|tan|sec|csc|cot)\b/;
 
 /**
- * Evaluates a closed or symbolic expression and returns display LaTeX.
- *
- * Display policy:
- * - integers are shown as integers;
- * - an exact fraction stays a fraction when the input was plain fraction
- *   arithmetic (`\frac{1}{3}+\frac{1}{6}` → `\frac{1}{2}`);
- * - anything else numeric (trig, roots, π, decimals in the input) is shown as
- *   a decimal (`\sin(30)` in degrees → `0.5`, `\sqrt{2}` → `1.414213562`);
- * - expressions with unknowns are shown in evaluated symbolic form (`x+x` → `2x`).
+ * True if a pocket calculator could take this input: numbers, constants and
+ * functions, but no variables. Checked on the expression as typed, so `x-x`
+ * or `\int_0^1 x\,dx` don't slip through because the variable cancels.
  */
-export function evaluateLatex(latex: string): string | null {
+function isCalculatorInput(src: string): boolean {
+  const walk = (json: MathJson): boolean => {
+    // Constants and function names are capitalised words ("Pi", "Sin").
+    if (typeof json === "string") return json === "e" || /^[A-Z][A-Za-z]+$/.test(json);
+    if (Array.isArray(json)) return json.slice(1).every(walk);
+    return true;
+  };
+  return walk(rawJson(src));
+}
+
+/** True for sums of plain roots, like the exact value of sin 15°. Roots inside
+ *  roots (sin 36°) are better as a decimal. */
+function isRootExpression(json: MathJson): boolean {
+  if (typeof json === "number") return Number.isInteger(json);
+  if (!Array.isArray(json)) return false;
+  if (json[0] === "Sqrt") return typeof json[1] === "number";
+  return (
+    ["Add", "Subtract", "Multiply", "Divide", "Rational", "Negate"].includes(json[0]) &&
+    json.slice(1).every((j) => isRootExpression(j as MathJson))
+  );
+}
+
+/** The exact form of an evaluated expression, or null if it has no simple one. */
+function exactAnswer(src: string, exact: Expr, value: number): string | null {
+  const hasDecimals = src.includes(".");
+  if (!hasDecimals) {
+    // Typing ÷ asks for the result of a division, not for a fraction.
+    const fraction = fractionAnswer(rawJson(src), value, src.includes("\\div"));
+    if (fraction) return fraction;
+    if (isLiteral(exact) && exact.isRational && Math.abs(value) < 1e15) {
+      const latex = toLatex(exact);
+      return latex.length <= 30 ? latex : null;
+    }
+  }
+  if (!FUNCTION_RE.test(src)) return null;
+  const known = recognise(value, !hasDecimals);
+  if (known) return known;
+  return TRIG_RE.test(src) && isRootExpression(exact.json as MathJson) ? toLatex(exact) : null;
+}
+
+/**
+ * Evaluates a calculator expression. Returns the answers worth offering, best
+ * first, as display LaTeX; none if it has variables or no finite value.
+ *
+ * With answers as fractions, the exact form comes first (see exact.ts) and the
+ * decimal is what is left when there is no exact form, or when the line
+ * already shows it. With decimals, there is only the decimal.
+ */
+function answers(latex: string): string[] {
   const src = cleanLatex(latex);
-  if (!src) return null;
+  if (!src) return [];
   const expr = ce.parse(src);
-  if (!expr || hasErrors(expr)) return null;
+  if (!expr || hasErrors(expr)) return [];
 
   // Lists and tuples ("LS=RS,QED") are prose, not something to evaluate.
-  if (NON_VALUE_OPS.has(expr.operator)) return null;
+  if (NON_VALUE_OPS.has(expr.operator)) return [];
+  if (!isCalculatorInput(src)) return [];
 
   const exact = expr.evaluate();
-  if (hasErrors(exact)) return null;
-
-  if (exact.unknowns.length > 0) return toLatex(exact);
+  if (hasErrors(exact)) return [];
 
   const numeric = exact.N();
-  if (!isLiteral(numeric)) return toLatex(exact);
-  const re = numeric.re;
-  const im = numeric.im;
-  if (!Number.isFinite(re) || !Number.isFinite(im)) return toLatex(exact);
-  if (im !== 0) return toLatex(numeric);
+  if (!isLiteral(numeric)) return [];
+  const { re, im } = numeric;
+  if (!Number.isFinite(re) || !Number.isFinite(im)) return [];
+  if (im !== 0) return [toLatex(numeric)];
 
-  if (isLiteral(exact) && Number.isInteger(re) && Math.abs(re) < 1e15) return String(re);
-  const isRational = exact.operator === "Rational" || (isLiteral(exact) && exact.isRational);
-  if (isRational && FRACTION_RE.test(src) && !FUNCTION_RE.test(src)) return toLatex(exact);
-  return formatNumber(re);
+  const decimal = Number.isInteger(re) && Math.abs(re) < 1e15 ? String(re) : formatNumber(re);
+  const form = answerForm === "fraction" ? exactAnswer(src, exact, re) : null;
+  return form ? [form, decimal] : [decimal];
 }
 
 /**
@@ -130,57 +186,14 @@ export function suggestCompletion(latex: string): string | null {
   const segment = [...parts].reverse().find((p) => cleanLatex(p) !== "");
   if (!segment) return null;
   try {
-    const result = evaluateLatex(segment);
-    if (result === null) return null;
-    if (normalize(result) === normalize(cleanLatex(segment))) return null;
-    return result;
+    const typed = normalize(cleanLatex(segment));
+    return answers(segment).find((a) => normalize(a) !== typed) ?? null;
   } catch {
     return null;
   }
 }
 
+/** For comparing an answer with what was typed: `\frac12` is `\frac{1}{2}`. */
 function normalize(latex: string): string {
-  return latex.replace(/\s+/g, "").replace(/\\left|\\right/g, "");
-}
-
-export type TransformResult =
-  | { ok: true; latex: string; changed: boolean }
-  | { ok: false };
-
-function applyOp(op: TransformOp, expr: Expr): Expr {
-  switch (op) {
-    case "simplify":
-      return expr.simplify();
-    case "expand":
-      return ce.box(["ExpandAll", expr]).evaluate();
-    case "factor":
-      return ce.box(["Factor", expr]).evaluate();
-  }
-}
-
-/**
- * Simplify, expand or factor a line. For equations (`a = b`) each side is
- * transformed separately, so proof lines like `LS = RS` keep their shape.
- */
-export function transformLatex(op: TransformOp, latex: string): TransformResult {
-  const src = cleanLatex(latex).replace(/=\s*$/, "");
-  if (!src) return { ok: false };
-  try {
-    const sides = splitTopLevelEquals(src).map((s) => s.trim());
-    if (sides.some((s) => s === "")) return { ok: false };
-    const before: string[] = [];
-    const after: string[] = [];
-    for (const side of sides) {
-      const expr = ce.parse(side);
-      if (!expr || hasErrors(expr)) return { ok: false };
-      const out = applyOp(op, expr);
-      if (hasErrors(out)) return { ok: false };
-      before.push(toLatex(expr));
-      after.push(toLatex(out));
-    }
-    const result = after.join("=");
-    return { ok: true, latex: result, changed: normalize(result) !== normalize(before.join("=")) };
-  } catch {
-    return { ok: false };
-  }
+  return latex.replace(/[\s{}]+/g, "").replace(/\\left|\\right/g, "");
 }

@@ -8,17 +8,20 @@ import {
   getEditor,
   isTransferring,
   setReplayer,
+  type EditorHandle,
   type KeyRecord,
+  type SketchTool,
 } from "./editor/focus";
 import type { MathfieldElement, Selector } from "mathlive";
 import { KEYMAP, matches, type CommandId, type Scope } from "./keymap";
-import { transformLatex, type TransformOp } from "./math/engine";
+import type { DivisionBlock } from "./format/schema";
+import { parseDivision } from "./math/division";
 import * as nb from "./store/notebook";
 import { findLine, targets, type Target } from "./store/ops";
 import { toggleSidebar } from "./store/settings";
-import { flash, toast, togglePalette, toggleShortcuts, useUI } from "./store/ui";
+import { toast, togglePalette, toggleShortcuts, useUI } from "./store/ui";
 
-/** The focused line / text block / divider, or null (e.g. in the title). */
+/** The focused line / text block / divider / table, or null (e.g. in the title). */
 export function currentTarget(): Target | null {
   const id = activeTargetId();
   if (!id) return null;
@@ -27,31 +30,36 @@ export function currentTarget(): Target | null {
   return targets(page.blocks).find((t) => (t.kind === "line" ? t.lineId : t.blockId) === id) ?? null;
 }
 
-const OP_LABEL: Record<TransformOp, [string, string]> = {
-  simplify: ["simplified", "simplify"],
-  expand: ["expanded", "expand"],
-  factor: ["factored", "factor"],
-};
-
-/** Simplify / expand / factor a line; the result goes on a new line below. */
-export function runTransform(op: TransformOp, blockId: string, lineId: string): void {
+/** Sets up a blank division table under a line that states the problem. */
+export function startDivision(method: DivisionBlock["method"], blockId: string, lineId: string): void {
   const page = nb.useNotebook.getState().page;
-  if (!page) return;
-  const found = findLine(page.blocks, lineId);
+  const found = page && findLine(page.blocks, lineId);
   if (!found) return;
   const latex = getEditor(lineId)?.getValue?.() ?? found.block.lines[found.index].latex;
-  const result = transformLatex(op, latex);
-  if (!result.ok) {
-    flash(lineId, `can't ${OP_LABEL[op][1]} this`);
+  const problem = parseDivision(latex);
+  if (!problem) {
+    toast("Write the division on this line first, like (x³ − 8)/(x − 2).");
     return;
   }
-  if (!result.changed) {
-    flash(lineId, "no change");
+  if (method === "synthetic" && problem.divisor.length !== 2) {
+    toast("Synthetic division needs a divisor like x − 2. Use long division for this one.");
     return;
   }
-  const id = nb.addLineAfter(blockId, lineId, result.latex);
-  flash(id, OP_LABEL[op][0]);
+  nb.addDivisionAfterLine(blockId, lineId, method, problem);
 }
+
+const isLabel = (e: KeyboardEvent) => e.target instanceof HTMLInputElement && !!e.target.dataset.labelId;
+const isTyping = (e: KeyboardEvent) => e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
+/** Typing in a sketch's note, point or unit box, where undo is the browser's
+ *  own. An empty point box counts as the drawing, so a point just added can be
+ *  undone. */
+const inSketchField = (e: KeyboardEvent) =>
+  (e.target instanceof HTMLTextAreaElement && !!e.target.closest(".sketch")) ||
+  (e.target instanceof HTMLInputElement && !!e.target.closest(".sketch") && !isLabel(e) && e.target.value !== "");
+type SketchEditor = EditorHandle & Required<Pick<EditorHandle, "sketch">>;
+/** Drawing keys work only while the graph is open full screen. */
+const drawing = (editor: EditorHandle | undefined, e: KeyboardEvent): editor is SketchEditor =>
+  !!editor?.sketch?.isFull() && !isTyping(e);
 
 type Ctx = { target: Target | null; event: KeyboardEvent };
 
@@ -75,15 +83,23 @@ export function run(command: CommandId, { target, event }: Ctx): boolean {
       if (target.kind === "line") nb.deleteLine(target.blockId, target.lineId);
       else nb.deleteBlock(target.blockId, focusId);
       return true;
-    case "line.simplify":
-    case "line.expand":
-    case "line.factor":
+    case "line.synthetic":
+    case "line.longDivision":
       if (target?.kind !== "line") return false;
-      runTransform(command.slice(5) as TransformOp, target.blockId, target.lineId);
+      startDivision(command === "line.synthetic" ? "synthetic" : "long", target.blockId, target.lineId);
       return true;
+    case "cell.next":
+      if (target?.kind !== "division") return false;
+      if (!editor?.cells?.step(1)) nb.continueBelow(target.blockId);
+      return true;
+    case "cell.prev":
+      return editor?.cells?.step(-1) ?? false;
+    case "cell.back":
+      return editor?.cells?.currentIsBlank() ? editor.cells.step(-1) : false;
     case "nav.up":
     case "nav.down": {
       if (!target || target.kind === "line") return false;
+      if (editor?.sketch?.isFull()) return false; // the page is hidden behind it
       const up = command === "nav.up";
       if (target.kind === "text") {
         const ta = event.target as HTMLTextAreaElement;
@@ -92,6 +108,7 @@ export function run(command: CommandId, { target, event }: Ctx): boolean {
           : ta.selectionStart === ta.value.length;
         if (!atEdge) return false;
       }
+      if (editor?.cells?.moveRow(up ? -1 : 1)) return true;
       nb.navigate(target.blockId, up ? -1 : 1);
       return true;
     }
@@ -118,20 +135,70 @@ export function run(command: CommandId, { target, event }: Ctx): boolean {
     case "block.divider":
       nb.addBlockAfter(target?.blockId ?? lastBlockId, "divider", focusId);
       return true;
+    case "block.sketch":
+      nb.addSketch(target);
+      return true;
+    case "sketch.pen":
+    case "sketch.line":
+    case "sketch.dashed":
+    case "sketch.extend":
+    case "sketch.open":
+    case "sketch.move":
+    case "sketch.label":
+    case "sketch.note":
+    case "sketch.eraser":
+      if (!drawing(editor, event)) return false;
+      editor.sketch.setTool(command.slice(7) as SketchTool);
+      return true;
+    case "sketch.point":
+      if (!drawing(editor, event)) return false;
+      editor.sketch.openPoint();
+      return true;
+    case "sketch.color":
+      if (!drawing(editor, event)) return false;
+      editor.sketch.setColor(Number(event.key));
+      return true;
+    case "sketch.zoomIn":
+    case "sketch.zoomOut":
+    case "sketch.zoomHome":
+      if (!drawing(editor, event)) return false;
+      editor.sketch.zoom(command === "sketch.zoomIn" ? "in" : command === "sketch.zoomOut" ? "out" : "home");
+      return true;
+    case "sketch.full":
+      if (!editor?.sketch || isTyping(event)) return false;
+      editor.sketch.setFull(!editor.sketch.isFull());
+      return true;
+    case "sketch.exitFull":
+      // Esc in a box only leaves the box.
+      if (!editor?.sketch?.isFull() || isTyping(event)) return false;
+      editor.sketch.setFull(false);
+      return true;
+    case "sketch.done":
+      if (target?.kind !== "sketch") return false;
+      if (event.target instanceof HTMLTextAreaElement) return false; // a new line in a note
+      if (editor?.sketch?.enterPoint()) return true;
+      if (event.target instanceof HTMLInputElement) editor?.focus("end");
+      else if (editor?.sketch?.isFull()) editor.sketch.setFull(false);
+      else nb.continueBelow(target.blockId);
+      return true;
     case "block.delete":
       if (!target) return false;
       nb.deleteBlock(target.blockId, focusId);
       return true;
     case "edit.undo": {
-      // Typing undo belongs to the field; structural undo to the page.
+      // Typing and drawing undo belong to the editor; structural undo to the page.
       const s = nb.useNotebook.getState();
       const inEditor = !!target || activeTargetId() === "title";
+      if (inSketchField(event)) return false;
+      if (!isLabel(event) && editor?.sketch?.undo()) return true;
       if (inEditor && s.lastEdit !== "structure") return false;
       return nb.undo();
     }
     case "edit.redo": {
       const s = nb.useNotebook.getState();
       const inEditor = !!target || activeTargetId() === "title";
+      if (inSketchField(event)) return false;
+      if (!isLabel(event) && editor?.sketch?.redo()) return true;
       if (inEditor && s.lastEdit !== "structure") return false;
       return nb.redo();
     }
@@ -158,7 +225,9 @@ function scopeMatches(scope: Scope, target: Target | null): boolean {
     case "text":
       return target?.kind === "text";
     case "divider":
-      return target?.kind === "divider";
+    case "division":
+    case "sketch":
+      return target?.kind === scope;
   }
 }
 

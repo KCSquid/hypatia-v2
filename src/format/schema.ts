@@ -3,7 +3,9 @@ import { z } from "zod";
 /** Current on-disk / in-DB data format. Bump FORMAT_VERSION and add a step in
  *  migrate.ts whenever this shape changes. */
 export const FORMAT_NAME = "hypatia";
-export const FORMAT_VERSION = 2;
+export const FORMAT_VERSION = 3;
+/** v2 is the same shape without division and sketch blocks, so it is read as-is. */
+const READABLE_VERSIONS = z.union([z.literal(2), z.literal(FORMAT_VERSION)]);
 
 export const lineSchema = z.object({
   id: z.string().min(1),
@@ -27,10 +29,80 @@ export const dividerBlockSchema = z.object({
   kind: z.literal("divider"),
 });
 
+const coefficients = z.array(z.string()).min(2);
+
+/** A division table. Coefficients run from the highest power down, as exact
+ *  numbers ("-3", "1/2"). `cells` holds what the user typed, by cell key (see
+ *  math/division.ts); blank cells are left out. */
+export const divisionBlockSchema = z.object({
+  id: z.string().min(1),
+  kind: z.literal("division"),
+  method: z.enum(["synthetic", "long"]),
+  variable: z.string().min(1),
+  dividend: coefficients,
+  divisor: coefficients,
+  cells: z.record(z.string()),
+});
+
+/** "ink" is black or white, whichever the theme writes in. */
+export const SKETCH_COLORS = ["ink", "red", "blue", "green", "yellow", "orange", "purple", "pink"] as const;
+const sketchColor = z.enum(SKETCH_COLORS).optional();
+
+const strokeSchema = z.object({
+  style: z.enum(["solid", "dashed", "open"]),
+  color: sketchColor,
+  /** [x0, y0, x1, y1, …] in sketch units (see editor/strokes.ts). A single
+   *  point is a dot; "open" ones are open circles, for holes. */
+  points: z.array(z.number()).min(2).refine((p) => p.length % 2 === 0, "points must come in pairs"),
+  /** A straight line that runs on past both ends, however far you look. */
+  endless: z.boolean().optional(),
+});
+
+const sketchLabelSchema = z.object({
+  id: z.string().min(1),
+  x: z.number(),
+  y: z.number(),
+  color: sketchColor,
+  text: z.string(),
+});
+
+export const NOTE_COLORS = ["yellow", "pink", "blue", "green"] as const;
+
+/** A sticky note on a graph. Position and size are in sketch units; `scale` is
+ *  the size of its text and buttons, and follows the note's own size. */
+const sketchNoteSchema = z.object({
+  id: z.string().min(1),
+  x: z.number(),
+  y: z.number(),
+  w: z.number().positive(),
+  h: z.number().positive(),
+  scale: z.number().positive(),
+  color: z.enum(NOTE_COLORS),
+  text: z.string(),
+});
+
+/** A freehand graph sketch. `square` is the side of a grid square in sketch
+ *  units; `xStep` and `yStep` are what one square is worth, as typed ("2",
+ *  "pi/6"). Sketches from before the axes had numbers lack all three. */
+export const sketchBlockSchema = z.object({
+  id: z.string().min(1),
+  kind: z.literal("sketch"),
+  strokes: z.array(strokeSchema),
+  labels: z.array(sketchLabelSchema),
+  notes: z.array(sketchNoteSchema).optional(),
+  square: z.number().positive().optional(),
+  xStep: z.string().optional(),
+  yStep: z.string().optional(),
+  /** Where the graph was left: the sketch point in the middle, and the zoom. */
+  view: z.object({ x: z.number(), y: z.number(), zoom: z.number().positive() }).optional(),
+});
+
 export const blockSchema = z.discriminatedUnion("kind", [
   mathBlockSchema,
   textBlockSchema,
   dividerBlockSchema,
+  divisionBlockSchema,
+  sketchBlockSchema,
 ]);
 
 export const pageSchema = z.object({
@@ -41,15 +113,15 @@ export const pageSchema = z.object({
   blocks: z.array(blockSchema),
 });
 
-export const fileV2Schema = z.union([
+export const fileSchema = z.union([
   z.object({
     format: z.literal(FORMAT_NAME),
-    version: z.literal(FORMAT_VERSION),
+    version: READABLE_VERSIONS,
     page: pageSchema,
   }),
   z.object({
     format: z.literal(FORMAT_NAME),
-    version: z.literal(FORMAT_VERSION),
+    version: READABLE_VERSIONS,
     pages: z.array(pageSchema),
   }),
 ]);
@@ -58,9 +130,17 @@ export type Line = z.infer<typeof lineSchema>;
 export type MathBlock = z.infer<typeof mathBlockSchema>;
 export type TextBlock = z.infer<typeof textBlockSchema>;
 export type DividerBlock = z.infer<typeof dividerBlockSchema>;
+export type DivisionBlock = z.infer<typeof divisionBlockSchema>;
+export type Stroke = z.infer<typeof strokeSchema>;
+export type SketchColor = (typeof SKETCH_COLORS)[number];
+export type SketchNote = z.infer<typeof sketchNoteSchema>;
+export type NoteColor = SketchNote["color"];
+export type SketchLabel = z.infer<typeof sketchLabelSchema>;
+export type SketchBlock = z.infer<typeof sketchBlockSchema>;
+export type SketchDrawing = Pick<SketchBlock, "strokes" | "labels" | "notes" | "xStep" | "yStep">;
 export type Block = z.infer<typeof blockSchema>;
-export type PageV2 = z.infer<typeof pageSchema>;
-export type FileV2 = z.infer<typeof fileV2Schema>;
+export type Page = z.infer<typeof pageSchema>;
+export type HypatiaFile = z.infer<typeof fileSchema>;
 
 export function newId(): string {
   return crypto.randomUUID();

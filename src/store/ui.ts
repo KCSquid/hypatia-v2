@@ -11,15 +11,12 @@ interface UI {
   palette: boolean;
   shortcuts: boolean;
   toasts: Toast[];
-  /** Short labels shown next to a line for a moment ("simplified", "no change"). */
-  flashes: Record<string, string>;
 }
 
 export const useUI = create<UI>(() => ({
   palette: false,
   shortcuts: false,
   toasts: [],
-  flashes: {},
 }));
 
 let toastSeq = 0;
@@ -33,18 +30,6 @@ export function toast(message: string, opts: Partial<Omit<Toast, "id" | "message
 
 export function dismissToast(id: number): void {
   useUI.setState((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }));
-}
-
-export function flash(lineId: string, label: string): void {
-  useUI.setState((s) => ({ flashes: { ...s.flashes, [lineId]: label } }));
-  setTimeout(() => {
-    useUI.setState((s) => {
-      if (s.flashes[lineId] !== label) return s;
-      const rest = { ...s.flashes };
-      delete rest[lineId];
-      return { flashes: rest };
-    });
-  }, 2000);
 }
 
 export const openPalette = () => useUI.setState({ palette: true, shortcuts: false });

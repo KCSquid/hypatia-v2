@@ -90,6 +90,46 @@ describe("notebook store", () => {
     expect(nb.canUndo()).toBe(false);
   });
 
+  it("puts a division table under its line, saves cells, and undoes cleanly", async () => {
+    const block = page().blocks[0] as MathBlock;
+    const first = block.lines[0].id;
+    nb.addLineAfter(block.id, first, "later work");
+    nb.addDivisionAfterLine(block.id, first, "synthetic", { variable: "x", dividend: ["1", "0", "-4"], divisor: ["1", "-2"] });
+    expect(latexOf()).toEqual([[""], "division", ["later work"]]);
+    const table = page().blocks[1].id;
+    nb.setCell(table, "s0", "1");
+    nb.setCell(table, "p1", "2");
+    nb.setCell(table, "p1", "");
+    const out = await nb.exportCurrentJson();
+    const { migrate } = await import("../src/format/migrate");
+    expect(migrate(JSON.parse(out!.json))).toEqual([page()]);
+    expect(page().blocks[1]).toMatchObject({ cells: { s0: "1" } });
+    expect((await db.pages.get(page().id))?.blocks).toEqual(page().blocks);
+    nb.undo();
+    expect(latexOf()).toEqual([["", "later work"]]);
+  });
+
+  it("puts a sketch under its line and round-trips the drawing", async () => {
+    const block = page().blocks[0] as MathBlock;
+    nb.addSketch({ kind: "line", blockId: block.id, lineId: block.lines[0].id });
+    expect(latexOf()).toEqual([[""], "sketch"]);
+    const drawing = {
+      strokes: [{ style: "dashed" as const, color: "red" as const, points: [1, 2, 3, 4] }],
+      labels: [{ id: "l", x: 5, y: 6, color: "ink" as const, text: "x = 2" }],
+      notes: [{ id: "n", x: 1, y: 2, w: 130, h: 110, scale: 1, color: "yellow" as const, text: "check end\nbehaviour" }],
+      xStep: "pi/6",
+      yStep: "2",
+    };
+    nb.setSketch(page().blocks[1].id, drawing);
+    expect(state().lastEdit).toBe("text");
+    const out = await nb.exportCurrentJson();
+    const { migrate } = await import("../src/format/migrate");
+    expect(migrate(JSON.parse(out!.json))).toEqual([page()]);
+    expect(page().blocks[1]).toMatchObject(drawing);
+    nb.addSketch(null);
+    expect(latexOf()).toEqual([[""], "sketch", "sketch"]);
+  });
+
   it("deleting a page can be undone from the toast", async () => {
     nb.setTitle("Doomed");
     const id = page().id;
@@ -103,7 +143,7 @@ describe("notebook store", () => {
     expect((await db.pages.get(id))?.title).toBe("Doomed");
   });
 
-  it("imports the real v1 fixture and exports it as v2 losslessly", async () => {
+  it("imports the real v1 fixture and exports it losslessly", async () => {
     const raw = JSON.parse(
       readFileSync(resolve(__dirname, "fixtures/v1-trig-identities.json"), "utf8"),
     );
@@ -114,7 +154,7 @@ describe("notebook store", () => {
     const out = await nb.exportCurrentJson();
     const { migrate } = await import("../src/format/migrate");
     expect(migrate(JSON.parse(out!.json))).toEqual([page()]);
-    // Importing the same v2 file again creates a copy with new ids.
+    // Importing the same file again creates a copy with new ids.
     expect(await nb.importJson(JSON.parse(out!.json))).toBe(1);
     expect(state().pages.filter((p) => p.title === "Lots of Trigonometric Identities")).toHaveLength(2);
   });

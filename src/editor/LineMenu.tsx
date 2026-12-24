@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { runTransform } from "../commands";
+import { startDivision } from "../commands";
 import { shortcutText, type CommandId } from "../keymap";
-import { deleteBlock, deleteLine, moveBlock, moveLine } from "../store/notebook";
+import { addSketch, deleteBlock, deleteLine, moveBlock, moveLine } from "../store/notebook";
 import { getEditor } from "./focus";
 
 export interface MenuItem {
@@ -103,9 +103,9 @@ export function LineMenu({ blockId, lineId }: { blockId: string; lineId: string 
       label="Line actions"
       focusId={lineId}
       items={[
-        { label: "Simplify", command: "line.simplify", run: () => runTransform("simplify", blockId, lineId) },
-        { label: "Expand", command: "line.expand", run: () => runTransform("expand", blockId, lineId) },
-        { label: "Factor", command: "line.factor", run: () => runTransform("factor", blockId, lineId) },
+        { label: "Synthetic division", command: "line.synthetic", run: () => startDivision("synthetic", blockId, lineId) },
+        { label: "Long division", command: "line.longDivision", run: () => startDivision("long", blockId, lineId) },
+        { label: "Sketch", command: "block.sketch", run: () => addSketch({ kind: "line", blockId, lineId }) },
         "sep",
         { label: "Move line up", command: "item.moveUp", run: () => moveLine(blockId, lineId, -1) },
         { label: "Move line down", command: "item.moveDown", run: () => moveLine(blockId, lineId, 1) },

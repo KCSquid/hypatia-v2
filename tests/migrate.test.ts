@@ -2,14 +2,14 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { MigrationError, exportAll, exportPage, migrate, withFreshIds } from "../src/format/migrate";
-import type { PageV2 } from "../src/format/schema";
+import type { Page } from "../src/format/schema";
 
 const fixture = (name: string): unknown =>
   JSON.parse(readFileSync(resolve(__dirname, "fixtures", name), "utf8"));
 
 type V1 = { title: string; createdAt: number; blocks: { type: string; lines?: { latex: string }[] }[] };
 
-const allLatex = (page: PageV2) =>
+const allLatex = (page: Page) =>
   page.blocks.flatMap((b) => (b.kind === "math" ? b.lines.map((l) => l.latex) : []));
 
 const sorted = (xs: string[]) => [...xs].sort();
@@ -65,6 +65,14 @@ describe("migrate: v1 real fixture", () => {
   });
 });
 
+describe("migrate: v2 files", () => {
+  it("reads them unchanged", () => {
+    const page = { id: "p", title: "T", createdAt: 1, updatedAt: 2, blocks: [{ id: "b", kind: "text", text: "hi" }] };
+    expect(migrate({ format: "hypatia", version: 2, page })).toEqual([page]);
+    expect(migrate({ format: "hypatia", version: 2, pages: [page] })).toEqual([page]);
+  });
+});
+
 describe("migrate: legacy and older shapes", () => {
   it("wraps a legacy math block's latex as a single line", () => {
     const [page] = migrate(fixture("v1-legacy-latex.json"));
@@ -108,6 +116,7 @@ describe("migrate: invalid input", () => {
     ["an unrelated object", { foo: 1 }],
     ["a bad block type", { title: "x", blocks: [{ type: "image" }] }],
     ["a v2 file with a broken page", { format: "hypatia", version: 2, page: { id: "x" } }],
+    ["a division block with bad coefficients", { format: "hypatia", version: 3, page: { id: "x", title: "", createdAt: 0, updatedAt: 0, blocks: [{ id: "d", kind: "division", method: "long", variable: "x", dividend: [1], divisor: [1], cells: {} }] } }],
     ["a newer version", { format: "hypatia", version: 99, page: {} }],
     ["another app's format", { format: "notion", version: 2 }],
   ])("rejects %s with a readable MigrationError", (_label, input) => {

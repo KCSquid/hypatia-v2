@@ -1,6 +1,6 @@
 import { shortcutText } from "../keymap";
 import { createPage, deletePage, openPage, useNotebook } from "../store/notebook";
-import { toggleAngle, toggleTheme, useSettings } from "../store/settings";
+import { toggleAngle, toggleAnswers, toggleTheme, useSettings } from "../store/settings";
 import { openPalette, toggleShortcuts } from "../store/ui";
 
 function relativeTime(ts: number): string {
@@ -16,6 +16,7 @@ export function Sidebar() {
   const currentId = useNotebook((s) => s.page?.id);
   const theme = useSettings((s) => s.theme);
   const angle = useSettings((s) => s.angle);
+  const answers = useSettings((s) => s.answers);
 
   return (
     <aside className="sidebar" aria-label="Pages">
@@ -60,6 +61,14 @@ export function Sidebar() {
           </button>
           <button type="button" aria-pressed={angle === "rad"} onClick={() => angle !== "rad" && toggleAngle()}>
             Radians
+          </button>
+        </div>
+        <div className="segmented" role="group" aria-label="Answers after =">
+          <button type="button" aria-pressed={answers === "fraction"} onClick={() => answers !== "fraction" && toggleAnswers()}>
+            Fraction
+          </button>
+          <button type="button" aria-pressed={answers === "decimal"} onClick={() => answers !== "decimal" && toggleAnswers()}>
+            Decimal
           </button>
         </div>
         <div className="segmented" role="group" aria-label="Theme">

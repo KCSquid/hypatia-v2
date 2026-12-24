@@ -1,9 +1,11 @@
 import { memo, useLayoutEffect, useRef } from "react";
 import type { Block, MathBlock as MathBlockT, TextBlock as TextBlockT } from "../format/schema";
 import { setText } from "../store/notebook";
+import { DivisionTable } from "./DivisionTable";
 import { registerEditor } from "./focus";
 import { BlockMenu } from "./LineMenu";
 import { MathLine } from "./MathLine";
+import { Sketch } from "./Sketch";
 
 const MathBlockView = memo(function MathBlockView({ block }: { block: MathBlockT }) {
   return (
@@ -97,5 +99,9 @@ export function BlockView({ block }: { block: Block }) {
       return <TextBlockView block={block} />;
     case "divider":
       return <DividerView blockId={block.id} />;
+    case "division":
+      return <DivisionTable block={block} />;
+    case "sketch":
+      return <Sketch block={block} />;
   }
 }

@@ -14,8 +14,9 @@
  */
 import { create } from "zustand";
 import { exportAll, exportPage, migrate, MigrationError, withFreshIds } from "../format/migrate";
-import { newId, type Block, type PageV2 } from "../format/schema";
-import { requestFocus, type Caret } from "../editor/focus";
+import { SQUARE } from "../editor/strokes";
+import { newId, type Block, type DivisionBlock, type Page, type SketchBlock, type SketchDrawing } from "../format/schema";
+import { requestFocus, requestFull, type Caret } from "../editor/focus";
 import { db, loadAllPages } from "./db";
 import * as ops from "./ops";
 import { toast } from "./ui";
@@ -36,7 +37,7 @@ interface Snapshot {
 interface NotebookState {
   ready: boolean;
   pages: PageMeta[];
-  page: PageV2 | null;
+  page: Page | null;
   epoch: number;
   undo: Snapshot[];
   redo: Snapshot[];
@@ -65,7 +66,7 @@ const SAVE_DELAY = 500;
 const LAST_PAGE_KEY = "hypatia.lastPage";
 
 const sortMeta = (pages: PageMeta[]) => [...pages].sort((a, b) => b.updatedAt - a.updatedAt);
-const metaOf = (p: PageV2): PageMeta => ({ id: p.id, title: p.title, updatedAt: p.updatedAt });
+const metaOf = (p: Page): PageMeta => ({ id: p.id, title: p.title, updatedAt: p.updatedAt });
 
 // ---------------------------------------------------------------------------
 // Persistence
@@ -119,7 +120,7 @@ export function hasUnsavedChanges(): boolean {
 /** Applies a change to the open page's blocks. Structural changes are undoable. */
 function change(
   fn: (blocks: Block[]) => Block[],
-  kind: "text" | "structure",
+  kind: "text" | "structure" | "view",
   focusBefore: string | null = null,
 ) {
   const { page, undo } = get();
@@ -127,11 +128,11 @@ function change(
   const blocks = fn(page.blocks);
   if (blocks === page.blocks) return;
   const now = Date.now();
-  const next: PageV2 = { ...page, blocks, updatedAt: now };
+  const next: Page = { ...page, blocks, updatedAt: now };
   set({
     page: next,
     pages: bumpMeta(next),
-    lastEdit: kind,
+    ...(kind === "view" ? {} : { lastEdit: kind }), // looking around is not an edit to undo
     ...(kind === "structure"
       ? { undo: [...undo, { blocks: page.blocks, focus: focusBefore }].slice(-UNDO_LIMIT), redo: [] }
       : {}),
@@ -139,7 +140,7 @@ function change(
   scheduleSave();
 }
 
-function bumpMeta(page: PageV2): PageMeta[] {
+function bumpMeta(page: Page): PageMeta[] {
   const pages = get().pages;
   const first = pages[0];
   // Fast path for typing: the open page is already first, just patch it.
@@ -165,6 +166,18 @@ export function setLineLatex(blockId: string, lineId: string, latex: string) {
 
 export function setText(blockId: string, text: string) {
   change((b) => ops.setText(b, blockId, text), "text");
+}
+
+export function setCell(blockId: string, key: string, value: string) {
+  change((b) => ops.setCell(b, blockId, key, value), "text");
+}
+
+export function setSketch(blockId: string, drawing: SketchDrawing) {
+  change((b) => ops.setSketch(b, blockId, drawing), "text");
+}
+
+export function setSketchView(blockId: string, view: SketchBlock["view"]) {
+  change((b) => ops.setSketchView(b, blockId, view), "view");
 }
 
 export function setTitle(title: string) {
@@ -195,7 +208,7 @@ export function deleteLine(blockId: string, lineId: string) {
 }
 
 /** Inserts a block after `afterBlockId` (or at the end) and focuses it. */
-export function addBlockAfter(afterBlockId: string | null, kind: Block["kind"], focusBefore: string | null) {
+export function addBlockAfter(afterBlockId: string | null, kind: "math" | "text" | "divider", focusBefore: string | null) {
   const block: Block =
     kind === "math"
       ? ops.newMathBlock()
@@ -221,6 +234,42 @@ export function addBlockAfter(afterBlockId: string | null, kind: Block["kind"], 
   if (block.kind === "math") focus(block.lines[0].id, "start");
   else if (block.kind === "text") focus(block.id, "start");
   else focus(after ? ops.targetId(after) : block.id, "start");
+}
+
+/** Puts a blank division table right under the line that states the problem. */
+export function addDivisionAfterLine(
+  blockId: string,
+  lineId: string,
+  method: DivisionBlock["method"],
+  problem: Pick<DivisionBlock, "variable" | "dividend" | "divisor">,
+) {
+  const block: DivisionBlock = { id: newId(), kind: "division", method, ...problem, cells: {} };
+  change((b) => ops.insertBlockAfterLine(b, blockId, lineId, block), "structure", lineId);
+  focus(block.id, "start");
+}
+
+/** Adds a blank sketch and opens it full screen: under the given line, else after the given block, else
+ *  at the end of the page. */
+export function addSketch(target: ops.Target | null) {
+  const block: SketchBlock = { id: newId(), kind: "sketch", strokes: [], labels: [], square: SQUARE, xStep: "1", yStep: "1" };
+  change(
+    (b) =>
+      target?.kind === "line"
+        ? ops.insertBlockAfterLine(b, target.blockId, target.lineId, block)
+        : ops.insertBlockAfter(b, target?.blockId ?? null, block),
+    "structure",
+    target && ops.targetId(target),
+  );
+  requestFull(block.id);
+  focus(block.id);
+}
+
+/** Moves on from a finished block: to the math below it, or to a new line. */
+export function continueBelow(blockId: string) {
+  const all = blocks();
+  const next = all[all.findIndex((b) => b.id === blockId) + 1];
+  if (next?.kind === "math") focus(next.lines[0].id, "start");
+  else addBlockAfter(blockId, "math", blockId);
 }
 
 export function deleteBlock(blockId: string, focusBefore: string | null) {
@@ -296,12 +345,12 @@ function focusAfterRestore(id: string | null) {
 // Pages
 // ---------------------------------------------------------------------------
 
-function blankPage(): PageV2 {
+function blankPage(): Page {
   const now = Date.now();
   return { id: newId(), title: "", createdAt: now, updatedAt: now, blocks: [ops.newMathBlock()] };
 }
 
-function show(page: PageV2) {
+function show(page: Page) {
   set((s) => ({
     page,
     epoch: s.epoch + 1,
@@ -388,7 +437,7 @@ export async function deletePage(id: string): Promise<void> {
   });
 }
 
-async function restorePage(page: PageV2) {
+async function restorePage(page: Page) {
   await flush();
   await db.pages.put(page);
   set((s) => ({ pages: sortMeta([metaOf(page), ...s.pages.filter((p) => p.id !== page.id)]) }));
@@ -398,7 +447,7 @@ async function restorePage(page: PageV2) {
 /** Imports pages from parsed JSON (any supported format). Returns the number
  *  of pages imported; shows a readable error toast on failure. */
 export async function importJson(json: unknown, fileName = "file"): Promise<number> {
-  let pages: PageV2[];
+  let pages: Page[];
   try {
     pages = migrate(json);
   } catch (e) {

@@ -4,7 +4,6 @@ import { replayKeys } from "../commands";
 import { suggestCompletion } from "../math/engine";
 import { navigate, setLineLatex } from "../store/notebook";
 import { useSettings } from "../store/settings";
-import { useUI } from "../store/ui";
 import { finishTransfer, registerEditor } from "./focus";
 import { LineMenu } from "./LineMenu";
 
@@ -33,7 +32,7 @@ export const MathLine = memo(function MathLine({ blockId, lineId, initialLatex }
   const [suggestion, setSuggestion] = useState<string | null>(null);
   const suggestionRef = useRef<string | null>(null);
   const angle = useSettings((s) => s.angle);
-  const flashLabel = useUI((s) => s.flashes[lineId]);
+  const answers = useSettings((s) => s.answers);
 
   // Debounced, cancellable suggestions: a request counter drops stale results.
   const requestSeq = useRef(0);
@@ -130,11 +129,11 @@ export const MathLine = memo(function MathLine({ blockId, lineId, initialLatex }
     };
   }, [blockId, lineId]);
 
-  // Re-evaluate the ghost when the angle unit changes.
+  // Re-evaluate the ghost when a calculator setting changes.
   useEffect(() => {
     const mf = fieldRef.current;
     if (mf && mf.hasFocus()) scheduleSuggestion.current(mf.value);
-  }, [angle]);
+  }, [angle, answers]);
 
   const onRowMouseDown = (e: React.MouseEvent) => {
     // Clicking the empty part of a row puts the caret at the end of the line.
@@ -157,7 +156,6 @@ export const MathLine = memo(function MathLine({ blockId, lineId, initialLatex }
           dangerouslySetInnerHTML={{ __html: convertLatexToMarkup(suggestion) }}
         />
       )}
-      {flashLabel && <span className="flash">{flashLabel}</span>}
       <LineMenu blockId={blockId} lineId={lineId} />
     </div>
   );

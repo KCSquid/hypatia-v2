@@ -2,11 +2,11 @@ import { z } from "zod";
 import {
   FORMAT_NAME,
   FORMAT_VERSION,
-  fileV2Schema,
+  fileSchema,
   newId,
   type Block,
-  type FileV2,
-  type PageV2,
+  type HypatiaFile,
+  type Page,
 } from "./schema";
 
 /** Thrown for any input that cannot be turned into pages. `message` is written
@@ -37,7 +37,7 @@ const v1PageSchema = z.object({
   blocks: z.array(v1BlockSchema),
 });
 
-function fromV1(raw: unknown, now: number): PageV2 {
+function fromV1(raw: unknown, now: number): Page {
   const page = parseOrThrow(v1PageSchema, raw, "Hypatia v1 page");
   const blocks: Block[] = page.blocks.map((b) => {
     switch (b.type) {
@@ -86,7 +86,7 @@ const v0PageSchema = z.object({
 
 const TXT_PREFIX = /^\\txt\s?/;
 
-function fromV0(raw: unknown, now: number): PageV2 {
+function fromV0(raw: unknown, now: number): Page {
   const page = parseOrThrow(v0PageSchema, raw, "Hypatia v0 page");
   const blocks: Block[] = [];
   // Consecutive unlabelled math rows are grouped into one multi-line block.
@@ -143,13 +143,13 @@ function isObject(x: unknown): x is Record<string, unknown> {
 }
 
 /**
- * Turns any supported Hypatia export (v0, v1, v2 single page, v2 backup, or a
- * JSON array of any of those) into a list of v2 pages.
+ * Turns any supported Hypatia export (v0, v1, a v2/v3 page or backup, or a
+ * JSON array of any of those) into a list of current pages.
  *
- * v2 pages keep their ids; pages from older formats get fresh UUIDs for the
+ * v2 and v3 pages keep their ids; pages from older formats get fresh UUIDs for the
  * page, every block and every line. LaTeX strings are never modified.
  */
-export function migrate(json: unknown, now: number = Date.now()): PageV2[] {
+export function migrate(json: unknown, now: number = Date.now()): Page[] {
   if (Array.isArray(json)) return json.flatMap((item) => migrate(item, now));
   if (!isObject(json)) throw new MigrationError("This file is not a Hypatia export.");
 
@@ -162,7 +162,7 @@ export function migrate(json: unknown, now: number = Date.now()): PageV2[] {
         `This file was made by a newer version of Hypatia (format v${json.version}).`,
       );
     }
-    const file = parseOrThrow(fileV2Schema, json, "Hypatia v2 file");
+    const file = parseOrThrow(fileSchema, json, "Hypatia file");
     return "page" in file ? [file.page] : file.pages;
   }
   if (Array.isArray(json.blocks)) return [fromV1(json, now)];
@@ -172,7 +172,7 @@ export function migrate(json: unknown, now: number = Date.now()): PageV2[] {
 
 /** Gives a page and all its blocks and lines new ids (used when importing a
  *  page whose id already exists). */
-export function withFreshIds(page: PageV2): PageV2 {
+export function withFreshIds(page: Page): Page {
   return {
     ...page,
     id: newId(),
@@ -184,10 +184,10 @@ export function withFreshIds(page: PageV2): PageV2 {
   };
 }
 
-export function exportPage(page: PageV2): FileV2 {
+export function exportPage(page: Page): HypatiaFile {
   return { format: FORMAT_NAME, version: FORMAT_VERSION, page };
 }
 
-export function exportAll(pages: PageV2[]): FileV2 {
+export function exportAll(pages: Page[]): HypatiaFile {
   return { format: FORMAT_NAME, version: FORMAT_VERSION, pages };
 }

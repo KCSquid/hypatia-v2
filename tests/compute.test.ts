@@ -2,12 +2,15 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   cleanLatex,
   setAngleUnit,
+  setAnswerForm,
   splitTopLevelEquals,
   suggestCompletion,
-  transformLatex,
 } from "../src/math/engine";
 
-afterEach(() => setAngleUnit("deg"));
+afterEach(() => {
+  setAngleUnit("deg");
+  setAnswerForm("fraction");
+});
 
 describe("suggestCompletion", () => {
   it("only suggests for lines ending in =", () => {
@@ -16,34 +19,73 @@ describe("suggestCompletion", () => {
     expect(suggestCompletion("2+3 = ")).toBe("5");
   });
 
-  it("uses degrees by default: sin(30)= → 0.5", () => {
-    expect(suggestCompletion("\\sin(30)=")).toBe("0.5");
-    expect(suggestCompletion("\\sin 30=")).toBe("0.5");
-    expect(suggestCompletion("\\cos(60)=")).toBe("0.5");
+  it("uses degrees by default: sin(30)= → 1/2", () => {
+    expect(suggestCompletion("\\sin(30)=")).toBe("\\frac{1}{2}");
+    expect(suggestCompletion("\\sin 30=")).toBe("\\frac{1}{2}");
+    expect(suggestCompletion("\\cos(60)=")).toBe("\\frac{1}{2}");
     expect(suggestCompletion("\\sin(40)=")).toBe("0.6427876097");
   });
 
   it("respects radians", () => {
     setAngleUnit("rad");
-    expect(suggestCompletion("\\sin(\\pi/6)=")).toBe("0.5");
-    expect(suggestCompletion("\\sin\\left(\\frac{\\pi}{6}\\right)=")).toBe("0.5");
+    expect(suggestCompletion("\\sin(\\pi/6)=")).toBe("\\frac{1}{2}");
+    expect(suggestCompletion("\\sin\\left(\\frac{\\pi}{6}\\right)=")).toBe("\\frac{1}{2}");
     expect(suggestCompletion("\\sin(30)=")).toBe("-0.9880316241");
   });
 
-  it("keeps exact fractions for plain fraction arithmetic", () => {
-    expect(suggestCompletion("\\frac{1}{3}+\\frac{1}{6}=")).toBe("\\frac{1}{2}");
+  it.each([
+    ["\\frac{9\\pi}{4}-\\frac{\\pi}{4}=", "\\frac{8\\pi}{4}"],
+    ["\\frac{9\\pi}{4}-\\frac{\\pi}{4}=\\frac{8\\pi}{4}=", "2\\pi"],
+    ["2\\pi=", "6.283185307"],
+    ["\\frac{1}{3}+\\frac{1}{6}=", "\\frac{3}{6}"],
+    ["\\frac36=", "\\frac{1}{2}"],
+    ["\\frac12=", "0.5"],
+    ["\\frac{6}{3}=", "2"],
+    ["\\frac{1}{4}-\\frac{3}{4}=", "-\\frac{2}{4}"],
+    ["\\frac13-\\frac13=", "0"],
+    ["(\\frac{2}{3})^{-2}=", "\\frac{9}{4}"],
+    ["1\\frac12=", "\\frac{3}{2}"], // a mixed number
+    ["8\\div2\\cdot3=", "12"],
+    ["2\\cdot\\frac{\\pi}{4}=", "\\frac{2\\pi}{4}"],
+  ])("answers in fractions, leaving the reducing: %s", (latex, answer) => expect(suggestCompletion(latex)).toBe(answer));
+
+  it("gives exact values of special angles", () => {
+    expect(suggestCompletion("\\sin(60)=")).toBe("\\frac{\\sqrt{3}}{2}");
+    expect(suggestCompletion("\\tan(30)=")).toBe("\\frac{\\sqrt{3}}{3}");
+    expect(suggestCompletion("\\sin(15)=")).toContain("\\sqrt{6}");
+    setAngleUnit("rad");
+    expect(suggestCompletion("\\sin^{-1}(0.5)=")).toBe("\\frac{\\pi}{6}");
+  });
+
+  it("falls back to decimals when there is no simple exact form", () => {
+    expect(suggestCompletion("\\sqrt{2}=")).toBe("1.414213562");
+    expect(suggestCompletion("\\frac{\\pi}{2}+1=")).toBe("2.570796327");
+    expect(suggestCompletion("0.1+0.2=")).toBe("0.3");
+    expect(suggestCompletion("0.25+0.5=")).toBe("0.75");
+  });
+
+  it("answers in decimals when set to", () => {
+    setAnswerForm("decimal");
+    expect(suggestCompletion("\\frac{9\\pi}{4}-\\frac{\\pi}{4}=")).toBe("6.283185307");
+    expect(suggestCompletion("\\frac{1}{3}+\\frac{1}{6}=")).toBe("0.5");
+    expect(suggestCompletion("\\sin(60)=")).toBe("0.8660254038");
     expect(suggestCompletion("\\frac{6}{3}=")).toBe("2");
   });
 
-  it("shows decimals for roots and constants", () => {
-    expect(suggestCompletion("\\sqrt{2}=")).toBe("1.414213562");
-    expect(suggestCompletion("2\\pi=")).toBe("6.283185307");
-    expect(suggestCompletion("0.1+0.2=")).toBe("0.3");
+  it("works like a calculator", () => {
+    expect(suggestCompletion("\\log_2(8)=")).toBe("3");
+    expect(suggestCompletion("\\ln \\exponentialE=")).toBe("1");
+    expect(suggestCompletion("\\sin^{-1}(0.5)=")).toBe("30");
+    expect(suggestCompletion("\\sqrt[3]{8}=")).toBe("2");
+    expect(suggestCompletion("2^3-7(2)+6=")).toBe("0");
+    setAngleUnit("rad");
+    expect(suggestCompletion("2\\sin(\\frac{\\pi}{5})=")).toBe("1.175570505");
   });
 
-  it("evaluates symbolic expressions", () => {
-    expect(suggestCompletion("x+x=")).toBe("2x");
-  });
+  it.each(["2x+4=", "x+x=", "x-x=", "0x=", "P(2)=", "\\frac{x^2-4}{x-2}=", "\\sin^2\\theta+\\cos^2\\theta=", "\\int_0^1 x dx="])(
+    "leaves algebra to the user: %s",
+    (latex) => expect(suggestCompletion(latex)).toBeNull(),
+  );
 
   it("evaluates the segment before the trailing = in a chain", () => {
     expect(suggestCompletion("a=2+3=")).toBe("5");
@@ -67,49 +109,5 @@ describe("suggestCompletion", () => {
 describe("splitTopLevelEquals", () => {
   it("ignores = inside braces", () => {
     expect(splitTopLevelEquals("a=\\sum_{i=1}^n i")).toEqual(["a", "\\sum_{i=1}^n i"]);
-  });
-});
-
-describe("transformLatex", () => {
-  it("simplifies", () => {
-    expect(transformLatex("simplify", "\\sin^2x+\\cos^2x")).toEqual({
-      ok: true,
-      latex: "1",
-      changed: true,
-    });
-  });
-
-  it("expands", () => {
-    const r = transformLatex("expand", "(x+1)^2");
-    expect(r).toMatchObject({ ok: true, latex: "x^2+2x+1", changed: true });
-  });
-
-  it("factors", () => {
-    expect(transformLatex("factor", "x^2+2x+1")).toMatchObject({ ok: true, latex: "(x+1)^2" });
-    expect(transformLatex("factor", "x^2-1")).toMatchObject({ ok: true, latex: "(x-1)(x+1)" });
-  });
-
-  it("transforms each side of an equation", () => {
-    expect(transformLatex("factor", "x^2-1=y^2+2y+1")).toMatchObject({
-      ok: true,
-      latex: "(x-1)(x+1)=(y+1)^2",
-    });
-  });
-
-  it("reports no change", () => {
-    expect(transformLatex("simplify", "x+1")).toMatchObject({ ok: true, changed: false });
-  });
-
-  it("simplify respects the angle unit (the old bug)", () => {
-    expect(transformLatex("simplify", "\\sin(90)+x")).toMatchObject({ latex: "x+1" });
-    setAngleUnit("rad");
-    const r = transformLatex("simplify", "\\sin(90)+x");
-    expect(r.ok && r.latex).not.toBe("x+1");
-    expect(transformLatex("simplify", "\\sin(\\frac{\\pi}{2})+x")).toMatchObject({ latex: "x+1" });
-  });
-
-  it("fails cleanly on unparseable input", () => {
-    expect(transformLatex("simplify", "")).toEqual({ ok: false });
-    expect(transformLatex("simplify", "\\frac{}{")).toEqual({ ok: false });
   });
 });
