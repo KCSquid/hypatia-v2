@@ -69,6 +69,7 @@ describe("migrate: v2 files", () => {
   it("reads them unchanged", () => {
     const page = { id: "p", title: "T", createdAt: 1, updatedAt: 2, blocks: [{ id: "b", kind: "text", text: "hi" }] };
     expect(migrate({ format: "hypatia", version: 2, page })).toEqual([page]);
+    expect(migrate({ format: "hypatia", version: 3, page })).toEqual([page]);
     expect(migrate({ format: "hypatia", version: 2, pages: [page] })).toEqual([page]);
   });
 });

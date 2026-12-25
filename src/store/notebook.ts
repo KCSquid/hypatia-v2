@@ -24,6 +24,7 @@ import { toast } from "./ui";
 export interface PageMeta {
   id: string;
   title: string;
+  subtitle?: string;
   updatedAt: number;
 }
 
@@ -66,7 +67,7 @@ const SAVE_DELAY = 500;
 const LAST_PAGE_KEY = "hypatia.lastPage";
 
 const sortMeta = (pages: PageMeta[]) => [...pages].sort((a, b) => b.updatedAt - a.updatedAt);
-const metaOf = (p: Page): PageMeta => ({ id: p.id, title: p.title, updatedAt: p.updatedAt });
+const metaOf = (p: Page): PageMeta => ({ id: p.id, title: p.title, subtitle: p.subtitle, updatedAt: p.updatedAt });
 
 // ---------------------------------------------------------------------------
 // Persistence
@@ -145,7 +146,7 @@ function bumpMeta(page: Page): PageMeta[] {
   const first = pages[0];
   // Fast path for typing: the open page is already first, just patch it.
   if (first?.id === page.id) {
-    if (first.title === page.title && first.updatedAt === page.updatedAt) return pages;
+    if (first.title === page.title && first.subtitle === page.subtitle && first.updatedAt === page.updatedAt) return pages;
     return [metaOf(page), ...pages.slice(1)];
   }
   return sortMeta([metaOf(page), ...pages.filter((p) => p.id !== page.id)]);
@@ -181,9 +182,19 @@ export function setSketchView(blockId: string, view: SketchBlock["view"]) {
 }
 
 export function setTitle(title: string) {
+  setHeading({ title });
+}
+
+/** An empty subtitle is left out of the page altogether. */
+export function setSubtitle(subtitle: string) {
+  setHeading({ subtitle: subtitle || undefined });
+}
+
+function setHeading(patch: Partial<Pick<Page, "title" | "subtitle">>) {
   const page = get().page;
-  if (!page || page.title === title) return;
-  const next = { ...page, title, updatedAt: Date.now() };
+  if (!page) return;
+  const next = { ...page, ...patch, updatedAt: Date.now() };
+  if (next.title === page.title && next.subtitle === page.subtitle) return;
   set({ page: next, pages: bumpMeta(next) });
   scheduleSave();
 }

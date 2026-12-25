@@ -143,10 +143,10 @@ function isObject(x: unknown): x is Record<string, unknown> {
 }
 
 /**
- * Turns any supported Hypatia export (v0, v1, a v2/v3 page or backup, or a
+ * Turns any supported Hypatia export (v0, v1, a v2 to v4 page or backup, or a
  * JSON array of any of those) into a list of current pages.
  *
- * v2 and v3 pages keep their ids; pages from older formats get fresh UUIDs for the
+ * v2 and later pages keep their ids; pages from older formats get fresh UUIDs for the
  * page, every block and every line. LaTeX strings are never modified.
  */
 export function migrate(json: unknown, now: number = Date.now()): Page[] {

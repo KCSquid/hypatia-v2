@@ -1,6 +1,7 @@
 import { convertLatexToMarkup, MathfieldElement } from "mathlive";
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { replayKeys } from "../commands";
+import { shortcutText } from "../keymap";
 import { suggestCompletion } from "../math/engine";
 import { navigate, setLineLatex } from "../store/notebook";
 import { useSettings } from "../store/settings";
@@ -156,6 +157,7 @@ export const MathLine = memo(function MathLine({ blockId, lineId, initialLatex }
           dangerouslySetInnerHTML={{ __html: convertLatexToMarkup(suggestion) }}
         />
       )}
+      {suggestion && <kbd aria-hidden="true">{shortcutText("line.accept")}</kbd>}
       <LineMenu blockId={blockId} lineId={lineId} />
     </div>
   );

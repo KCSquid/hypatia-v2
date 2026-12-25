@@ -152,7 +152,7 @@ export function carryKeys(keys: KeyRecord[]): void {
   if (transfer) transfer.keys.unshift(...keys);
 }
 
-/** The target (line / text / divider / title) that has focus, from the DOM. */
+/** The target (line / text / divider / title / subtitle) that has focus, from the DOM. */
 export function activeTargetId(): string | null {
   if (typeof document === "undefined") return null;
   const el = document.activeElement as HTMLElement | null;

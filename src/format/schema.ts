@@ -3,9 +3,10 @@ import { z } from "zod";
 /** Current on-disk / in-DB data format. Bump FORMAT_VERSION and add a step in
  *  migrate.ts whenever this shape changes. */
 export const FORMAT_NAME = "hypatia";
-export const FORMAT_VERSION = 3;
-/** v2 is the same shape without division and sketch blocks, so it is read as-is. */
-const READABLE_VERSIONS = z.union([z.literal(2), z.literal(FORMAT_VERSION)]);
+export const FORMAT_VERSION = 4;
+/** v3 is the same shape without subtitles, and v2 also without division and
+ *  sketch blocks, so both are read as-is. */
+const READABLE_VERSIONS = z.union([z.literal(2), z.literal(3), z.literal(FORMAT_VERSION)]);
 
 export const lineSchema = z.object({
   id: z.string().min(1),
@@ -108,6 +109,8 @@ export const blockSchema = z.discriminatedUnion("kind", [
 export const pageSchema = z.object({
   id: z.string().min(1),
   title: z.string(),
+  /** A line under the title, like "4.2 #6. Factor fully". */
+  subtitle: z.string().optional(),
   createdAt: z.number(),
   updatedAt: z.number(),
   blocks: z.array(blockSchema),

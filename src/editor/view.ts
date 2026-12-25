@@ -54,6 +54,14 @@ export function zoomAt(v: View, at: Point, factor: number): View {
   return { x: at.x + (v.x - at.x) * k, y: at.y + (v.y - at.y) * k, zoom };
 }
 
+/** Part of the way from one view to another. Moves with the scale, so a point
+ *  that both show in the same place stays there all along. */
+export function between(a: View, b: View, t: number): View {
+  const zoom = a.zoom * (b.zoom / a.zoom) ** t;
+  const k = Math.abs(b.zoom / a.zoom - 1) < 1e-6 ? t : (1 / zoom - 1 / a.zoom) / (1 / b.zoom - 1 / a.zoom);
+  return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, zoom };
+}
+
 /** Zooms out just enough to bring `b` into view, or null if that is too far. */
 export function zoomToInclude(v: View, b: Box, s: Size): View | null {
   const box = visibleBox(v, s);

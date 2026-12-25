@@ -25,12 +25,16 @@ pnpm convert <in.json> [out.json]   # any old export → current format
 
 | Path | What |
 |---|---|
-| `src/format/` | Data format v3 (zod schemas) and `migrate()`: v0 / v1 / v2 → v3 |
+| `src/format/` | Data format v4 (zod schemas) and `migrate()`: v0 to v3 → v4 |
 | `src/math/exact.ts` | Exact answers after `=`: unreduced fractions, multiples of π, roots |
 | `src/math/engine.ts` | The single ComputeEngine: calculator answers, parsing |
 | `src/math/division.ts` | Division tables: reading the problem, layout, checking |
 | `src/store/notebook.ts` | The store: single source of truth, debounced saves, undo/redo, pages, import/export |
 | `src/store/ops.ts` | Pure block/line operations |
+| `src/theme/themes.ts` | Every theme and accent, and the colour tokens made from them. Add a theme here |
+| `src/store/settings.ts` | Settings, kept in localStorage; puts the theme on the page |
+| `src/styles.css` | All styling, through those tokens; the easing curves, animations and print styles too |
+| `src/motion.ts` | Movement CSS can't do: things leaving, blocks sliding. Focus and keys never wait for it |
 | `src/keymap.ts` | Every shortcut; the shortcut sheet is generated from it |
 | `src/commands.ts` | Command implementations and the one global key handler |
 | `src/editor/` | Math lines (MathLive), text blocks, dividers, division tables, sketches, focus registry |
@@ -46,13 +50,13 @@ pnpm convert <in.json> [out.json]   # any old export → current format
   undo/redo or page open, the page's editors are remounted from the store.
 - The page is saved 500 ms after the last change, and immediately on page
   switch, when the tab is hidden, and on `pagehide` / `beforeunload`.
-- Title and blocks are one record with one writer.
+- Title, subtitle and blocks are one record with one writer.
 
 ## Data format
 
 ```jsonc
-{ "format": "hypatia", "version": 3,
-  "page": { "id", "title", "createdAt", "updatedAt",
+{ "format": "hypatia", "version": 4,
+  "page": { "id", "title", "subtitle"?, "createdAt", "updatedAt",
     "blocks": [ { "id", "kind": "math", "lines": [ { "id", "latex" } ] },
                 { "id", "kind": "text", "text" },
                 { "id", "kind": "divider" },
@@ -66,8 +70,8 @@ pnpm convert <in.json> [out.json]   # any old export → current format
                   "labels": [ { "id", "x", "y", "color", "text" } ] } ] } }
 ```
 
-"Export all" writes `{ "format": "hypatia", "version": 3, "pages": [...] }`.
-Import accepts that, single pages, v2 files (the same without divisions and sketches), the old app's v1 export
+"Export all" writes `{ "format": "hypatia", "version": 4, "pages": [...] }`.
+Import accepts that, single pages, v3 files (the same without subtitles), v2 files (also without divisions and sketches), the old app's v1 export
 (`{ title, blocks: [{ type, latex, lines }] }`) and the older v0 format
 (`{ title, rows: [...] }`). Older formats get fresh ids; LaTeX is kept
 byte-for-byte.

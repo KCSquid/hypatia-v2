@@ -1,10 +1,11 @@
-import "@fontsource-variable/inter";
+import "@fontsource-variable/hanken-grotesk";
+import "@fontsource-variable/source-serif-4/opsz.css";
 import "mathlive/fonts.css";
 import "mathlive/static.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
-import "./store/settings"; // applies theme and angle unit before first paint
+import "./store/settings"; // applies theme, text size and angle unit before first paint
 import "./styles.css";
 
 createRoot(document.getElementById("root")!).render(

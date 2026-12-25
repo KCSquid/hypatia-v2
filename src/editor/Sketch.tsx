@@ -12,13 +12,16 @@ import {
 } from "../format/schema";
 import { shortcutText } from "../keymap";
 import { parsePair } from "../math/coords";
+import { farewell, settle } from "../motion";
 import { setSketch, setSketchView, useNotebook } from "../store/notebook";
 import { toast } from "../store/ui";
 import { clearFullRequest, getEditor, intendFocus, isFullRequested, isIntendedFocus, registerEditor, type SketchTool } from "./focus";
 import { BlockMenu } from "./LineMenu";
 import { SketchAxes } from "./SketchAxes";
 import { StickyNote } from "./SketchNotes";
-import { Icon, MathAbove, Steps, Swatches, ToolButtons } from "./SketchControls";
+import { Icon } from "./Icon";
+import { useGlidingView } from "./useGlidingView";
+import { MathAbove, Steps, Swatches, ToolButtons } from "./SketchControls";
 import {
   addPoint,
   dotAt,
@@ -107,6 +110,7 @@ export const Sketch = memo(function Sketch({ block }: { block: SketchBlock }) {
   const canvasRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<Size>(PAGE_SIZE);
   const [view, setView] = useState<View>(block.view ?? HOME);
+  const { glideTo, stopGlide } = useGlidingView(view, setView);
   /** Dragging the graph itself: where the mouse and the view were. */
   const pan = useRef<{ x: number; y: number; view: View } | null>(null);
   /** A label or note that was just placed, to be focused. */
@@ -205,11 +209,13 @@ export const Sketch = memo(function Sketch({ block }: { block: SketchBlock }) {
       setEntry(null);
       setEntryText("");
     }
+    stopGlide();
+    if (!next && full) farewell(rootRef.current!);
     setFull(next);
     setHover(null);
     if (focus) focusRoot();
   };
-  const zoomBy = (factor: number) => setView((v) => zoomAt(v, v, factor));
+  const zoomBy = (factor: number) => glideTo((v) => zoomAt(v, v, factor));
   const live = useRef({ full, changeFull, size });
   useLayoutEffect(() => {
     live.current = { full, changeFull, size };
@@ -221,6 +227,9 @@ export const Sketch = memo(function Sketch({ block }: { block: SketchBlock }) {
   }, []);
   // At once, so a click right after opening lands where it was made.
   useLayoutEffect(measure, [full, measure]);
+  useLayoutEffect(() => {
+    if (full) settle(rootRef.current);
+  }, [full]);
 
   useLayoutEffect(() => {
     const canvas = canvasRef.current!;
@@ -230,6 +239,7 @@ export const Sketch = memo(function Sketch({ block }: { block: SketchBlock }) {
       if (!live.current.full) return; // the preview scrolls with the page
       e.preventDefault();
       if (drag.current || pan.current) return;
+      stopGlide();
       const lines = e.deltaMode === 0 ? e.deltaY : e.deltaY * 33;
       const factor = Math.exp(-Math.max(-300, Math.min(300, lines)) * (e.ctrlKey && Math.abs(lines) < 40 ? 0.01 : 0.0018));
       const r = canvas.getBoundingClientRect();
@@ -245,7 +255,7 @@ export const Sketch = memo(function Sketch({ block }: { block: SketchBlock }) {
       observer.disconnect();
       canvas.removeEventListener("wheel", onWheel);
     };
-  }, [measure]);
+  }, [measure, stopGlide]);
 
   // Remembered with the page, once the zooming settles.
   const savedView = useRef(view);
@@ -302,6 +312,7 @@ export const Sketch = memo(function Sketch({ block }: { block: SketchBlock }) {
     const steps = { xStep: current.current.xStep ?? "1", yStep: current.current.yStep ?? "1", [axis]: text };
     setEntry(null);
     commit(rescale(current.current, frame.xSquare, steps.xStep, steps.yStep));
+    stopGlide();
     setView(HOME); // where one square is worth exactly the step
   };
 
@@ -332,12 +343,12 @@ export const Sketch = memo(function Sketch({ block }: { block: SketchBlock }) {
         enterPoint: () => enterPointRef.current(),
         isFull: () => live.current.full,
         setFull: (next) => live.current.changeFull(next),
-        zoom: (to) => setView((v) => (to === "home" ? HOME : zoomAt(v, v, to === "in" ? 1.25 : 0.8))),
+        zoom: (to) => glideTo((v) => (to === "home" ? HOME : zoomAt(v, v, to === "in" ? 1.25 : 0.8))),
         undo: () => travel("past", "future"),
         redo: () => travel("future", "past"),
       },
     });
-  }, [blockId]);
+  }, [blockId, glideTo]);
 
   // A label or note that was just placed takes focus so you can type straight away.
   useLayoutEffect(() => {
@@ -379,6 +390,7 @@ export const Sketch = memo(function Sketch({ block }: { block: SketchBlock }) {
 
   const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     if (drag.current || pan.current || !e.isPrimary) return;
+    stopGlide();
     if (e.button === 1) {
       focusRoot();
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -618,18 +630,19 @@ export const Sketch = memo(function Sketch({ block }: { block: SketchBlock }) {
         <div ref={rootRef} className="sketch" data-target-id={blockId} data-tool={tool} data-full={full || undefined} tabIndex={0} role="group" aria-label="Graph">
           {full && (
             <div className="sketch-rail" role="toolbar" aria-label="Sketch tools">
+              <h2>Sketch</h2>
               <ToolButtons tool={tool} onPick={pickTool} />
               <div className="sketch-rail-end">
                 <button type="button" className="sketch-btn" tabIndex={-1} disabled={historyOf(blockId).past.length === 0} title={`Undo (${shortcutText("edit.undo")})`} onClick={() => getEditor(blockId)?.sketch?.undo()}>
-                  <Icon name="undo" size={22} />
+                  <Icon name="undo" />
                   <span>Undo</span>
                 </button>
                 <button type="button" className="sketch-btn" tabIndex={-1} disabled={historyOf(blockId).future.length === 0} title={`Redo (${shortcutText("edit.redo")})`} onClick={() => getEditor(blockId)?.sketch?.redo()}>
-                  <Icon name="redo" size={22} />
+                  <Icon name="redo" />
                   <span>Redo</span>
                 </button>
                 <button type="button" className="sketch-btn" tabIndex={-1} disabled={blank} title="Clear the whole graph (undo brings it back)" onClick={() => commit({ ...current.current, strokes: [], labels: [], notes: [] })}>
-                  <Icon name="clear" size={22} />
+                  <Icon name="clear" />
                   <span>Clear</span>
                 </button>
               </div>
@@ -672,7 +685,7 @@ export const Sketch = memo(function Sketch({ block }: { block: SketchBlock }) {
                 {hover && tool === "eraser" && <circle className="sketch-ring" cx={hover.x} cy={hover.y} r={ERASER * unit} />}
               </svg>
               {!full && (
-                <span className="sketch-open-hint" aria-hidden="true">
+                <span className="sketch-open-hint glass" aria-hidden="true">
                   <Icon name="expand" size={16} />
                   {blank ? "Click to draw" : "Open"}
                 </span>
@@ -728,7 +741,7 @@ export const Sketch = memo(function Sketch({ block }: { block: SketchBlock }) {
           {full && (
             <div className="sketch-rail sketch-panel">
               <button type="button" className="sketch-btn" tabIndex={-1} title="Leave full screen" onClick={() => changeFull(false)}>
-                <Icon name="shrink" size={22} />
+                <Icon name="shrink" />
                 <span>Back to page</span>
                 <kbd>{shortcutText("sketch.exitFull")}</kbd>
               </button>
@@ -755,12 +768,12 @@ export const Sketch = memo(function Sketch({ block }: { block: SketchBlock }) {
                     <Icon name="zoomIn" />
                   </button>
                 </div>
-                <button type="button" className="sketch-btn" tabIndex={-1} disabled={blank} title="Show everything you've drawn" onClick={() => { const b = boundsOf(current.current); if (b) setView(zoomToFit(b, size)); focusRoot(); }}>
-                  <Icon name="fit" size={22} />
+                <button type="button" className="sketch-btn" tabIndex={-1} disabled={blank} title="Show everything you've drawn" onClick={() => { const b = boundsOf(current.current); if (b) glideTo(() => zoomToFit(b, size)); focusRoot(); }}>
+                  <Icon name="fit" />
                   <span>Fit drawing</span>
                 </button>
-                <button type="button" className="sketch-btn" tabIndex={-1} disabled={isHome(view)} title="Back to the first view" onClick={() => { setView(HOME); focusRoot(); }}>
-                  <Icon name="home" size={22} />
+                <button type="button" className="sketch-btn" tabIndex={-1} disabled={isHome(view)} title="Back to the first view" onClick={() => { glideTo(() => HOME); focusRoot(); }}>
+                  <Icon name="home" />
                   <span>Reset</span>
                   <kbd>{shortcutText("sketch.zoomHome")}</kbd>
                 </button>

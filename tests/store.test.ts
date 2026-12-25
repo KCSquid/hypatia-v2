@@ -49,6 +49,25 @@ describe("notebook store", () => {
     expect(state().saveStatus).toBe("saved");
   });
 
+  it("saves a subtitle, lists it with the page, and drops it when emptied", async () => {
+    nb.setSubtitle("4.2 #6");
+    await nb.flush();
+    expect((await db.pages.get(page().id))?.subtitle).toBe("4.2 #6");
+    expect(state().pages[0].subtitle).toBe("4.2 #6");
+    nb.setSubtitle("");
+    await nb.flush();
+    expect((await db.pages.get(page().id))?.subtitle).toBeUndefined();
+  });
+
+  it("exports and imports a subtitle", async () => {
+    nb.setTitle("Cubics");
+    nb.setSubtitle("4.2 #6");
+    const { json } = (await nb.exportCurrentJson())!;
+    await nb.importJson(JSON.parse(json));
+    expect(state().pages).toHaveLength(2);
+    expect(page()).toMatchObject({ title: "Cubics", subtitle: "4.2 #6" });
+  });
+
   it("debounces saves and flush writes the latest state", async () => {
     const first = page().blocks[0] as MathBlock;
     nb.setLineLatex(first.id, first.lines[0].id, "a");

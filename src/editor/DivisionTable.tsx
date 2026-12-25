@@ -210,7 +210,7 @@ const numberLatex = (text: string) => termLatex(text, 0, "x", false);
 function doneMessage(block: DivisionBlock): string {
   const lead = block.divisor[0];
   if (block.method === "synthetic" && lead !== "1") {
-    return `Every number checks out. The divisor starts with ${lead}${block.variable}, not ${block.variable}, so the bottom row isn't the quotient yet.`;
+    return `The divisor starts with ${lead}${block.variable}, not ${block.variable}, so the bottom row isn't the quotient yet.`;
   }
-  return "Every number checks out.";
+  return "";
 }

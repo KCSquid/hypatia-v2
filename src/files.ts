@@ -41,3 +41,9 @@ export function pickAndImport() {
   };
   input.click();
 }
+
+/** The browser's print dialog, which also saves PDFs. The print styles are at
+ *  the end of styles.css. */
+export function printPage() {
+  setTimeout(() => window.print(), 50); // once the palette is off the screen
+}

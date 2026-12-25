@@ -1,39 +1,10 @@
 import { convertLatexToMarkup } from "mathlive";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { SketchBlock, SketchColor } from "../format/schema";
 import { shortcutText, type CommandId } from "../keymap";
 import { useNotebook } from "../store/notebook";
 import type { SketchTool } from "./focus";
-
-const ICONS = {
-  pen: "M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 3L8 18.8zM14.5 6l3.5 3.5",
-  line: "M5 19L19 5",
-  dashed: "M5 19l2.8-2.8M10.6 13.4l2.8-2.8M16.2 7.8L19 5",
-  extend: "M4 20L20 4M14.5 4H20v5.5M9.5 20H4v-5.5",
-  open: "M12 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10M3 12h4M17 12h4",
-  move: "M12 3v18M3 12h18M9.5 5.5L12 3l2.5 2.5M9.5 18.5L12 21l2.5-2.5M5.5 9.5L3 12l2.5 2.5M18.5 9.5L21 12l-2.5 2.5",
-  label: "M5 7V5h14v2M12 5v14M9 19h6",
-  note: "M5 4h14v10l-5 6H5zM14 20v-6h5M8.5 8.5h7M8.5 12h4",
-  eraser: "M8 20l-4.3-4.3a1.8 1.8 0 0 1 0-2.6l8.9-8.9a1.8 1.8 0 0 1 2.6 0l4.6 4.6a1.8 1.8 0 0 1 0 2.6L11.5 20zM8.2 8.8l7 7M8 20h12",
-  point: "M12 4v4M12 16v4M4 12h4M16 12h4M12 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2",
-  undo: "M8 5L4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11H9",
-  redo: "M16 5l4 4l-4 4M20 9H10a5.5 5.5 0 0 0 0 11h5",
-  clear: "M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13",
-  zoomIn: "M12 5v14M5 12h14",
-  zoomOut: "M5 12h14",
-  fit: "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M9 9h6v6H9z",
-  home: "M4 11.5L12 4l8 7.5M6.5 9.5V20h11V9.5",
-  expand: "M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7",
-  shrink: "M10 4v6H4M14 20v-6h6M10 10L4 4M14 14l6 6",
-};
-
-export function Icon({ name, size = 18 }: { name: keyof typeof ICONS; size?: number }) {
-  return (
-    <svg className="icon" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-      <path d={ICONS[name]} />
-    </svg>
-  );
-}
+import { Icon } from "./Icon";
 
 const TOOLS: { tool: SketchTool; label: string; command: CommandId }[] = [
   { tool: "pen", label: "Pen", command: "sketch.pen" },
@@ -70,7 +41,7 @@ export function ToolButtons({ tool, onPick }: { tool: SketchTool; onPick(tool: S
       title={`${t.label} (${shortcutText(t.command)})`}
       onClick={() => onPick(t.tool)}
     >
-      <Icon name={t.tool} size={22} />
+      <Icon name={t.tool} />
       <span>{t.label}</span>
       <kbd>{shortcutText(t.command)}</kbd>
     </button>
@@ -132,15 +103,30 @@ export function MathAbove({ blockId }: { blockId: string }) {
   });
   const lines = above?.kind === "math" ? above.lines.filter((l) => l.latex.trim()) : [];
   // The last line is the one the graph was put under.
+  const [shown, setShown] = useState(true);
   useLayoutEffect(() => {
     if (ref.current) ref.current.scrollTop = ref.current.scrollHeight;
-  }, []);
+  }, [shown]);
   if (lines.length === 0) return null;
+  // Keeps the focus on the graph, so its keys go on working.
+  const toggle = { type: "button", tabIndex: -1, onMouseDown: (e: React.MouseEvent) => e.preventDefault() } as const;
+  if (!shown)
+    return (
+      <button {...toggle} className="sketch-above-show glass" onClick={() => setShown(true)}>
+        <Icon name="math" size={17} />
+        Show math
+      </button>
+    );
   return (
-    <div ref={ref} className="sketch-above" aria-label="Math above this graph">
-      {lines.map((l) => (
-        <div key={l.id} dangerouslySetInnerHTML={{ __html: convertLatexToMarkup(l.latex) }} />
-      ))}
+    <div className="sketch-above glass">
+      <div ref={ref} className="sketch-above-lines" aria-label="Math above this graph">
+        {lines.map((l) => (
+          <div key={l.id} dangerouslySetInnerHTML={{ __html: convertLatexToMarkup(l.latex) }} />
+        ))}
+      </div>
+      <button {...toggle} className="icon-btn" aria-label="Hide the math" title="Hide the math" onClick={() => setShown(false)}>
+        <Icon name="zoomOut" size={17} />
+      </button>
     </div>
   );
 }

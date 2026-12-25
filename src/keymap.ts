@@ -6,7 +6,7 @@
  * Key syntax: modifiers joined with "+", then a key. "Mod" is Ctrl (Cmd on
  * macOS). Keys are KeyboardEvent.key values, except single letters and
  * punctuation, which are matched by physical key (KeyboardEvent.code) so that
- * Shift doesn't change them: "Minus", "Slash", "Backslash", "S".
+ * Shift doesn't change them: "Minus", "Slash", "Backslash", "Period", "S".
  */
 
 export const isMac =
@@ -58,6 +58,8 @@ export type CommandId =
   | "edit.redo"
   | "app.palette"
   | "app.sidebar"
+  | "app.textBigger"
+  | "app.textSmaller"
   | "app.shortcuts";
 
 export interface Binding {
@@ -123,6 +125,8 @@ export const KEYMAP: Binding[] = [
   // App
   { command: "app.palette", keys: ["Mod+K"], scope: "global", group: "App", label: "Command palette: pages, settings, export, import" },
   { command: "app.sidebar", keys: ["Mod+Backslash"], scope: "global", group: "App", label: "Toggle sidebar" },
+  { command: "app.textBigger", keys: ["Mod+Shift+Period"], scope: "global", group: "App", label: "Bigger text on the page" },
+  { command: "app.textSmaller", keys: ["Mod+Shift+Comma"], scope: "global", group: "App", label: "Smaller text on the page" },
   { command: "app.shortcuts", keys: ["Mod+Slash"], scope: "global", group: "App", label: "Show shortcuts" },
 ];
 
@@ -131,6 +135,8 @@ const CODE_KEYS: Record<string, string> = {
   Slash: "Slash",
   Backslash: "Backslash",
   Space: "Space",
+  Period: "Period",
+  Comma: "Comma",
 };
 
 /** True if the event matches one key combo like "Mod+Shift+S". */
@@ -158,6 +164,8 @@ const LABELS: Record<string, string> = {
   Minus: "-",
   Slash: "/",
   Backslash: "\\",
+  Period: ".",
+  Comma: ",",
   Backspace: "Backspace",
   Escape: "Esc",
 };

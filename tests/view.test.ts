@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatPoint, fromGraph, snap, straight } from "../src/editor/strokes";
-import { boundsOf, gridFrame, HOME, PAGE_SIZE, previewView, visibleBox, zoomAt, zoomToFit, zoomToInclude } from "../src/editor/view";
+import { between, boundsOf, gridFrame, HOME, PAGE_SIZE, previewView, visibleBox, zoomAt, zoomToFit, zoomToInclude } from "../src/editor/view";
 
 const frame = (xStep = 1, yStep = 1) => ({ xSquare: 30, ySquare: 30, xStep, yStep });
 
@@ -20,6 +20,18 @@ describe("view", () => {
     const back = zoomAt(near, at, 0.5);
     expect(back.x).toBeCloseTo(HOME.x, 10);
     expect(back.zoom).toBe(1);
+  });
+
+  it("holds the cursor's point still all the way through a glide", () => {
+    const at = { x: 100, y: 50 };
+    const to = zoomAt(HOME, at, 4);
+    for (const t of [0.2, 0.5, 0.9]) {
+      const box = visibleBox(between(HOME, to, t), PAGE_SIZE);
+      expect((at.x - box.x0) / (box.x1 - box.x0)).toBeCloseTo(100 / 640, 10);
+    }
+    expect(between(HOME, to, 0.5).zoom).toBeCloseTo(2, 10);
+    // Moving without zooming.
+    expect(between(HOME, { ...HOME, x: HOME.x + 10 }, 0.5).x).toBeCloseTo(HOME.x + 5, 10);
   });
 
   it("stops at its limits without drifting", () => {

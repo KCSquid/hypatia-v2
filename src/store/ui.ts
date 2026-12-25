@@ -10,12 +10,14 @@ export interface Toast {
 interface UI {
   palette: boolean;
   shortcuts: boolean;
+  themes: boolean;
   toasts: Toast[];
 }
 
 export const useUI = create<UI>(() => ({
   palette: false,
   shortcuts: false,
+  themes: false,
   toasts: [],
 }));
 
@@ -32,8 +34,13 @@ export function dismissToast(id: number): void {
   useUI.setState((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }));
 }
 
-export const openPalette = () => useUI.setState({ palette: true, shortcuts: false });
+/** One dialog at a time. */
+const CLOSED = { palette: false, shortcuts: false, themes: false };
+
+export const openPalette = () => useUI.setState({ ...CLOSED, palette: true });
 export const closePalette = () => useUI.setState({ palette: false });
-export const togglePalette = () => useUI.setState((s) => ({ palette: !s.palette, shortcuts: false }));
-export const toggleShortcuts = () => useUI.setState((s) => ({ shortcuts: !s.shortcuts, palette: false }));
+export const togglePalette = () => useUI.setState((s) => ({ ...CLOSED, palette: !s.palette }));
+export const toggleShortcuts = () => useUI.setState((s) => ({ ...CLOSED, shortcuts: !s.shortcuts }));
 export const closeShortcuts = () => useUI.setState({ shortcuts: false });
+export const openThemes = () => useUI.setState({ ...CLOSED, themes: true });
+export const closeThemes = () => useUI.setState({ themes: false });

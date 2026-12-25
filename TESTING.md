@@ -52,8 +52,9 @@ s.page.blocks.map(b => b.kind === "math" ? b.lines.map(l => l.latex) : b.kind)
 3. Type `2x+4=` and `x-x=` — no ghost: only calculator input is answered.
 4. Type `(x^3-7x+6)/(x-2)`, press **Ctrl+Shift+S**. A table opens under the
    line with `2` on the left and `1 0 -7 6` on top, caret in the first cell.
-   Type `1` `2` `2` `4` `-3` `-6` `0`, pressing **Space** after each — "Every
-   number checks out", and the last Space moves to a new line.
+   Type `1` `2` `2` `4` `-3` `-6` `0`, pressing **Space** after each: nothing
+   turns red, and the last Space moves to a new line. With a divisor like `2x-1`,
+   a note then says the bottom row isn't the quotient yet.
 5. Change a number to a wrong one and leave the cell: only that cell and
    numbers that no longer follow from it turn red. The right number is never
    shown.
@@ -90,7 +91,7 @@ s.page.blocks.map(b => b.kind === "math" ? b.lines.map(l => l.latex) : b.kind)
 8. **M**: drag a dot or label; drag an empty spot to move the whole graph (the
    middle mouse button does that with any tool). Click a dot and type to place it exactly.
 9. Tools are on the left, settings on the right, and the math above the graph
-   is at the top. **Esc**, **Enter** or **F** goes
+   floats on it; its button hides it and brings it back. **Esc**, **Enter** or **F** goes
    back; Esc in the point box only closes the box.
 10. Set the x step to `pi/6`: the numbers change and everything drawn keeps its
    coordinates. Set it back: anything that went off the graph returns.
@@ -117,10 +118,31 @@ s.page.blocks.map(b => b.kind === "math" ? b.lines.map(l => l.latex) : b.kind)
 3. Ctrl+Z after deleting/moving a line or block restores it; Ctrl+Z right
    after typing undoes the typing inside the line instead.
 4. Delete a page from the sidebar; "Undo" in the toast brings it back.
-5. Ctrl+K reaches: pages, New page, Rename, theme, angle, Export page,
-   Export all, Import, Undo/Redo, sidebar, shortcuts, Delete page.
+5. Ctrl+K reaches: pages, New page, Rename, theme, light/dark, text size, angle,
+   Print, Export page, Export all, Import, Undo/Redo, sidebar, shortcuts, Delete
+   page. Typing a theme's name finds it, and part of a subtitle finds its page.
+6. The bar at the bottom adds below the block you are in, or at the end of the
+   page when you are in none.
 
-## 5. Offline
+## 5. Looks
+
+1. Sidebar → Theme: every pick shows on the page at once. **Esc** or a click
+   outside closes it. Light and Dark each remember their own theme, accent and
+   background. Reload: all of it is kept.
+2. Pick a very dark, a very light and a mid-grey background: text stays
+   readable.
+3. **Ctrl+Shift+.** and **Ctrl+Shift+,** change the size of what is on the page,
+   not of the app around it.
+4. Hide the sidebar: the angle unit shows at the top right, and a click switches it.
+5. Ctrl+K → Print or save as PDF, from a dark theme, with fractions, a table
+   and a graph: only the page, black on white, with every line in it.
+6. Add, move and delete blocks: the others slide into place. Type fast across
+   an **Enter**: no letter is lost. Open a graph and start drawing at once: the
+   line is where you drew it.
+7. Turn off animations in the system settings (Windows: Accessibility → Visual
+   effects): nothing moves.
+
+## 6. Offline
 
 1. `pnpm build && pnpm preview`, open the app once, then stop the network
    (DevTools → Network → Offline) and reload. The app loads and math renders

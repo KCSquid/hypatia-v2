@@ -18,7 +18,7 @@ import type { DivisionBlock } from "./format/schema";
 import { parseDivision } from "./math/division";
 import * as nb from "./store/notebook";
 import { findLine, targets, type Target } from "./store/ops";
-import { toggleSidebar } from "./store/settings";
+import { stepTextSize, toggleSidebar } from "./store/settings";
 import { toast, togglePalette, toggleShortcuts, useUI } from "./store/ui";
 
 /** The focused line / text block / divider / table, or null (e.g. in the title). */
@@ -48,6 +48,12 @@ export function startDivision(method: DivisionBlock["method"], blockId: string, 
   nb.addDivisionAfterLine(blockId, lineId, method, problem);
 }
 
+/** Runs a command from a button. The button must not take the focus on
+ *  mousedown, so that the command still applies to where the caret is. */
+export function runFromButton(command: CommandId): void {
+  run(command, { target: currentTarget(), event: new KeyboardEvent("keydown") });
+}
+
 const isLabel = (e: KeyboardEvent) => e.target instanceof HTMLInputElement && !!e.target.dataset.labelId;
 const isTyping = (e: KeyboardEvent) => e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
 /** Typing in a sketch's note, point or unit box, where undo is the browser's
@@ -60,6 +66,8 @@ type SketchEditor = EditorHandle & Required<Pick<EditorHandle, "sketch">>;
 /** Drawing keys work only while the graph is open full screen. */
 const drawing = (editor: EditorHandle | undefined, e: KeyboardEvent): editor is SketchEditor =>
   !!editor?.sketch?.isFull() && !isTyping(e);
+
+const inHeading = () => ["title", "subtitle"].includes(activeTargetId() ?? "");
 
 type Ctx = { target: Target | null; event: KeyboardEvent };
 
@@ -188,7 +196,7 @@ export function run(command: CommandId, { target, event }: Ctx): boolean {
     case "edit.undo": {
       // Typing and drawing undo belong to the editor; structural undo to the page.
       const s = nb.useNotebook.getState();
-      const inEditor = !!target || activeTargetId() === "title";
+      const inEditor = !!target || inHeading();
       if (inSketchField(event)) return false;
       if (!isLabel(event) && editor?.sketch?.undo()) return true;
       if (inEditor && s.lastEdit !== "structure") return false;
@@ -196,7 +204,7 @@ export function run(command: CommandId, { target, event }: Ctx): boolean {
     }
     case "edit.redo": {
       const s = nb.useNotebook.getState();
-      const inEditor = !!target || activeTargetId() === "title";
+      const inEditor = !!target || inHeading();
       if (inSketchField(event)) return false;
       if (!isLabel(event) && editor?.sketch?.redo()) return true;
       if (inEditor && s.lastEdit !== "structure") return false;
@@ -207,6 +215,10 @@ export function run(command: CommandId, { target, event }: Ctx): boolean {
       return true;
     case "app.sidebar":
       toggleSidebar();
+      return true;
+    case "app.textBigger":
+    case "app.textSmaller":
+      stepTextSize(command === "app.textBigger" ? 1 : -1);
       return true;
     case "app.shortcuts":
       toggleShortcuts();
@@ -241,7 +253,7 @@ export function handleKeyDown(event: KeyboardEvent): void {
     return;
   }
   const ui = useUI.getState();
-  const modalOpen = ui.palette || ui.shortcuts;
+  const modalOpen = ui.palette || ui.shortcuts || ui.themes;
   const target = modalOpen ? null : currentTarget();
 
   // Most specific scope first, so e.g. Enter in a text block beats nothing.

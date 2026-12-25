@@ -1,6 +1,7 @@
 import { memo, useLayoutEffect, useRef } from "react";
 import type { Block, MathBlock as MathBlockT, TextBlock as TextBlockT } from "../format/schema";
 import { setText } from "../store/notebook";
+import { useSettings } from "../store/settings";
 import { DivisionTable } from "./DivisionTable";
 import { registerEditor } from "./focus";
 import { BlockMenu } from "./LineMenu";
@@ -46,6 +47,20 @@ const TextBlockView = memo(function TextBlockView({ block }: { block: TextBlockT
       isEmpty: () => ta.value === "",
     });
   }, [blockId]);
+
+  // The same words take more or fewer rows at another text size or width.
+  const textSize = useSettings((s) => s.textSize);
+  useLayoutEffect(() => {
+    const ta = ref.current!;
+    let width = 0;
+    const observer = new ResizeObserver(() => {
+      if (ta.clientWidth === width) return;
+      width = ta.clientWidth;
+      autoSize(ta);
+    });
+    observer.observe(ta);
+    return () => observer.disconnect();
+  }, [textSize]);
 
   return (
     <div className="block block-text">

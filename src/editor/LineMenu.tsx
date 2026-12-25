@@ -1,18 +1,22 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { startDivision } from "../commands";
 import { shortcutText, type CommandId } from "../keymap";
 import { addSketch, deleteBlock, deleteLine, moveBlock, moveLine } from "../store/notebook";
+import { farewell } from "../motion";
 import { getEditor } from "./focus";
+import { Icon, type IconName } from "./Icon";
 
 export interface MenuItem {
   label: string;
+  icon: IconName;
   command?: CommandId;
   run: () => void;
   danger?: boolean;
 }
 
 /** The single per-row action spot: a small button at the right edge of the
- *  row, shown on hover and focus-within, that opens a menu. */
+ *  row, shown on hover and focus-within, that opens a menu. The menu is a
+ *  popover: rows further down the page would otherwise lie on top of it. */
 export function ActionMenu({
   items,
   label,
@@ -27,14 +31,33 @@ export function ActionMenu({
   const rootRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    menuRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
-    const onDown = (e: MouseEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+  useLayoutEffect(() => {
+    const menu = menuRef.current;
+    if (!open || !menu) return;
+    menu.showPopover();
+    // Under the button, or over it when there is no room below.
+    const at = rootRef.current!.getBoundingClientRect();
+    const below = at.bottom + 4;
+    const top = below + menu.offsetHeight <= innerHeight - 8 ? below : at.top - 4 - menu.offsetHeight;
+    menu.style.top = `${Math.max(8, Math.min(top, innerHeight - 8 - menu.offsetHeight))}px`;
+    menu.style.transformOrigin = top < below ? "bottom right" : "top right";
+    menu.style.left = `${Math.max(8, at.right - menu.offsetWidth)}px`;
+    menu.querySelector("button")?.focus({ preventScroll: true });
+
+    const close = () => setOpen(false);
+    const onOutside = (e: Event) => {
+      if (!rootRef.current?.contains(e.target as Node)) close();
     };
-    document.addEventListener("mousedown", onDown);
-    return () => document.removeEventListener("mousedown", onDown);
+    // Capturing, so another row's menu button closes this one too.
+    document.addEventListener("mousedown", onOutside, true);
+    document.addEventListener("scroll", onOutside, true);
+    window.addEventListener("resize", close);
+    return () => {
+      document.removeEventListener("mousedown", onOutside, true);
+      document.removeEventListener("scroll", onOutside, true);
+      window.removeEventListener("resize", close);
+      farewell(menu);
+    };
   }, [open]);
 
   const onMenuKey = (e: React.KeyboardEvent) => {
@@ -70,7 +93,7 @@ export function ActionMenu({
         </svg>
       </button>
       {open && (
-        <div className="menu" role="menu" ref={menuRef} onKeyDownCapture={onMenuKey}>
+        <div className="menu" role="menu" popover="manual" ref={menuRef} onKeyDownCapture={onMenuKey}>
           {items.map((item, i) =>
             item === "sep" ? (
               <div key={i} className="menu-sep" role="separator" />
@@ -86,6 +109,7 @@ export function ActionMenu({
                   item.run();
                 }}
               >
+                <Icon name={item.icon} />
                 <span>{item.label}</span>
                 {item.command && <kbd>{shortcutText(item.command)}</kbd>}
               </button>
@@ -103,17 +127,17 @@ export function LineMenu({ blockId, lineId }: { blockId: string; lineId: string 
       label="Line actions"
       focusId={lineId}
       items={[
-        { label: "Synthetic division", command: "line.synthetic", run: () => startDivision("synthetic", blockId, lineId) },
-        { label: "Long division", command: "line.longDivision", run: () => startDivision("long", blockId, lineId) },
-        { label: "Sketch", command: "block.sketch", run: () => addSketch({ kind: "line", blockId, lineId }) },
+        { label: "Synthetic division", icon: "synthetic", command: "line.synthetic", run: () => startDivision("synthetic", blockId, lineId) },
+        { label: "Long division", icon: "longDivision", command: "line.longDivision", run: () => startDivision("long", blockId, lineId) },
+        { label: "Sketch", icon: "graph", command: "block.sketch", run: () => addSketch({ kind: "line", blockId, lineId }) },
         "sep",
-        { label: "Move line up", command: "item.moveUp", run: () => moveLine(blockId, lineId, -1) },
-        { label: "Move line down", command: "item.moveDown", run: () => moveLine(blockId, lineId, 1) },
-        { label: "Move block up", command: "block.moveUp", run: () => moveBlock(blockId, -1, lineId) },
-        { label: "Move block down", command: "block.moveDown", run: () => moveBlock(blockId, 1, lineId) },
+        { label: "Move line up", icon: "up", command: "item.moveUp", run: () => moveLine(blockId, lineId, -1) },
+        { label: "Move line down", icon: "down", command: "item.moveDown", run: () => moveLine(blockId, lineId, 1) },
+        { label: "Move block up", icon: "blockUp", command: "block.moveUp", run: () => moveBlock(blockId, -1, lineId) },
+        { label: "Move block down", icon: "blockDown", command: "block.moveDown", run: () => moveBlock(blockId, 1, lineId) },
         "sep",
-        { label: "Delete line", run: () => deleteLine(blockId, lineId), danger: true },
-        { label: "Delete block", command: "block.delete", run: () => deleteBlock(blockId, lineId), danger: true },
+        { label: "Delete line", icon: "close", run: () => deleteLine(blockId, lineId), danger: true },
+        { label: "Delete block", icon: "clear", command: "block.delete", run: () => deleteBlock(blockId, lineId), danger: true },
       ]}
     />
   );
@@ -125,10 +149,10 @@ export function BlockMenu({ blockId }: { blockId: string }) {
       label="Block actions"
       focusId={blockId}
       items={[
-        { label: "Move up", command: "item.moveUp", run: () => moveBlock(blockId, -1, blockId) },
-        { label: "Move down", command: "item.moveDown", run: () => moveBlock(blockId, 1, blockId) },
+        { label: "Move up", icon: "blockUp", command: "item.moveUp", run: () => moveBlock(blockId, -1, blockId) },
+        { label: "Move down", icon: "blockDown", command: "item.moveDown", run: () => moveBlock(blockId, 1, blockId) },
         "sep",
-        { label: "Delete", command: "block.delete", run: () => deleteBlock(blockId, blockId), danger: true },
+        { label: "Delete", icon: "clear", command: "block.delete", run: () => deleteBlock(blockId, blockId), danger: true },
       ]}
     />
   );
