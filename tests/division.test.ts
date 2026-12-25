@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { DivisionBlock } from "../src/format/schema";
-import { cellsOf, checkCells, parseDivision, parseFrac, polyLatex, termLatex } from "../src/math/division";
+import { cellsOf, checkCells, isTooLong, parseDivision, parseFrac, polyLatex, termLatex } from "../src/math/division";
+
+describe("isTooLong", () => {
+  it("tells a division with too high powers from something else", () => {
+    expect(parseDivision("\\frac{x^{12}-1}{x-1}")).toBeNull();
+    expect(isTooLong("\\frac{x^{12}-1}{x-1}")).toBe(true);
+    expect(isTooLong("x+1")).toBe(false);
+    expect(parseDivision("\\frac{x^{8}-1}{x-1}")).not.toBeNull();
+  });
+});
 
 const table = (method: DivisionBlock["method"], latex: string, typed: string[] = []): DivisionBlock => {
   const block: DivisionBlock = { id: "d", kind: "division", method, cells: {}, ...parseDivision(latex)! };

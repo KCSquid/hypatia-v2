@@ -54,6 +54,8 @@ describe("settings", () => {
     const s = readSettings('{"mode":"dark","dark":{"theme":"gone","accent":"red;","background":"#12"},"textSize":3}', false);
     expect(s).toMatchObject({ mode: "dark", dark: { theme: "hypatia-dark", accent: null, background: null }, textSize: 100 });
     expect(readSettings("not json", false).mode).toBe("light");
+    expect(readSettings("{}", false).checkSteps).toBe(true);
+    expect(readSettings('{"checkSteps":false}', false).checkSteps).toBe(false);
   });
 
   it("remember a theme, accent and background per mode", () => {

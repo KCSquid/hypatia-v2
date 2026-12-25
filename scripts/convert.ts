@@ -4,7 +4,7 @@
  *   pnpm convert <in.json> [out.json]
  *
  * Without out.json the result is written next to the input as
- * <name>.v3.json. A file holding several pages is written as a backup
+ * <name>.v4.json. A file holding several pages is written as a backup
  * ({ pages: [...] }); a single page as { page: {...} }.
  */
 import { readFileSync, writeFileSync } from "node:fs";

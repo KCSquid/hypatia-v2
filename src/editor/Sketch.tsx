@@ -13,9 +13,9 @@ import {
 import { shortcutText } from "../keymap";
 import { parsePair } from "../math/coords";
 import { farewell, settle } from "../motion";
-import { setSketch, setSketchView, useNotebook } from "../store/notebook";
+import { redo, rememberSketch, setSketch, setSketchView, typeInSketch, undo, useNotebook } from "../store/notebook";
 import { toast } from "../store/ui";
-import { clearFullRequest, getEditor, intendFocus, isFullRequested, isIntendedFocus, registerEditor, type SketchTool } from "./focus";
+import { clearFullRequest, intendFocus, isFullRequested, isIntendedFocus, registerEditor, type SketchTool } from "./focus";
 import { BlockMenu } from "./LineMenu";
 import { SketchAxes } from "./SketchAxes";
 import { StickyNote } from "./SketchNotes";
@@ -65,28 +65,14 @@ import {
 
 const colorClass = (c: SketchColor | undefined) => (c ? ` ink-${c}` : "");
 
-const HISTORY_LIMIT = 100;
-
-interface Step {
-  drawing: SketchDrawing;
-  /** How many page-level steps came before this one, so Ctrl+Z can take back
-   *  strokes and page changes in the order they were made. */
-  pageSteps: number;
-}
-
-/** By block id: kept outside the component because page undo remounts it. */
-const histories = new Map<string, { past: Step[]; future: Step[] }>();
-const historyOf = (id: string) => histories.get(id) ?? { past: [], future: [] };
-const pageSteps = () => useNotebook.getState().undo.length;
-
 type Moving = { kind: "dot"; index: number } | { kind: "label"; id: string };
 
 /**
  * A freehand sketch on numbered axes, for showing the main idea of a graph. On
  * the page it is a preview; clicking it opens it full screen to draw. It
  * never plots a function or points anything out; it only tells you where your
- * cursor and your own dots are. Like a text field, it owns its undo history; the page
- * only undoes adding, moving or deleting the block.
+ * cursor and your own dots are. Each change to it is a step in the page's undo
+ * history; full screen, only the steps made in this graph can be undone.
  */
 export const Sketch = memo(function Sketch({ block }: { block: SketchBlock }) {
   const blockId = block.id;
@@ -141,12 +127,9 @@ export const Sketch = memo(function Sketch({ block }: { block: SketchBlock }) {
     top: `${((p.y - box.y0) / (box.y1 - box.y0)) * 100}%`,
   });
 
-  const remember = (before: SketchDrawing) => {
-    const past = [...historyOf(blockId).past, { drawing: before, pageSteps: pageSteps() }];
-    histories.set(blockId, { past: past.slice(-HISTORY_LIMIT), future: [] });
-  };
+  const canUndo = useNotebook((s) => s.undo[s.undo.length - 1]?.target === blockId);
+  const canRedo = useNotebook((s) => s.redo[s.redo.length - 1]?.target === blockId);
   const commit = (next: SketchDrawing) => {
-    remember(current.current);
     current.current = next;
     setSketch(blockId, next);
   };
@@ -317,22 +300,6 @@ export const Sketch = memo(function Sketch({ block }: { block: SketchBlock }) {
   };
 
   useLayoutEffect(() => {
-    const travel = (from: "past" | "future", to: "past" | "future"): boolean => {
-      const h = historyOf(blockId);
-      const step = h[from][h[from].length - 1];
-      if (!step || drag.current) return false;
-      // The page changed after this stroke: that change goes first.
-      const { lastEdit } = useNotebook.getState();
-      if (from === "past" && lastEdit === "structure" && pageSteps() > step.pageSteps) return false;
-      histories.set(blockId, {
-        ...h,
-        [from]: h[from].slice(0, -1),
-        [to]: [...h[to], { drawing: current.current, pageSteps: step.pageSteps }],
-      });
-      current.current = step.drawing;
-      setSketch(blockId, step.drawing);
-      return true;
-    };
     return registerEditor(blockId, {
       focus: () => rootRef.current?.focus(),
       isEmpty: () => document.activeElement === rootRef.current && isBlankDrawing(current.current),
@@ -344,8 +311,7 @@ export const Sketch = memo(function Sketch({ block }: { block: SketchBlock }) {
         isFull: () => live.current.full,
         setFull: (next) => live.current.changeFull(next),
         zoom: (to) => glideTo((v) => (to === "home" ? HOME : zoomAt(v, v, to === "in" ? 1.25 : 0.8))),
-        undo: () => travel("past", "future"),
-        redo: () => travel("future", "past"),
+        isBusy: () => drag.current !== null,
       },
     });
   }, [blockId, glideTo]);
@@ -502,7 +468,7 @@ export const Sketch = memo(function Sketch({ block }: { block: SketchBlock }) {
   /** Changes that belong to typing: remembered as one step when it ends. */
   const update = (patch: Partial<SketchDrawing>) => {
     current.current = { ...current.current, ...patch };
-    setSketch(blockId, current.current);
+    typeInSketch(blockId, current.current);
   };
 
   const onClick = (e: React.MouseEvent) => {
@@ -524,7 +490,7 @@ export const Sketch = memo(function Sketch({ block }: { block: SketchBlock }) {
   const onNoteBlur = () => {
     const before = textBefore.current;
     textBefore.current = null;
-    if (before && before !== current.current) remember(before);
+    if (before && before !== current.current) rememberSketch(blockId, before);
   };
 
   const onLabelBlur = (id: string) => {
@@ -534,7 +500,7 @@ export const Sketch = memo(function Sketch({ block }: { block: SketchBlock }) {
     if (!label) return;
     if (!label.text.trim()) update({ labels: current.current.labels.filter((l) => l.id !== id) });
     const old = before?.labels.find((l) => l.id === id)?.text ?? "";
-    if (before && old !== label.text.trim()) remember(before);
+    if (before && old !== label.text.trim()) rememberSketch(blockId, before);
   };
 
   const changeNote = (id: string, patch: Partial<SketchNote>) => {
@@ -633,11 +599,11 @@ export const Sketch = memo(function Sketch({ block }: { block: SketchBlock }) {
               <h2>Sketch</h2>
               <ToolButtons tool={tool} onPick={pickTool} />
               <div className="sketch-rail-end">
-                <button type="button" className="sketch-btn" tabIndex={-1} disabled={historyOf(blockId).past.length === 0} title={`Undo (${shortcutText("edit.undo")})`} onClick={() => getEditor(blockId)?.sketch?.undo()}>
+                <button type="button" className="sketch-btn" tabIndex={-1} disabled={!canUndo} title={`Undo (${shortcutText("edit.undo")})`} onClick={() => void undo(blockId)}>
                   <Icon name="undo" />
                   <span>Undo</span>
                 </button>
-                <button type="button" className="sketch-btn" tabIndex={-1} disabled={historyOf(blockId).future.length === 0} title={`Redo (${shortcutText("edit.redo")})`} onClick={() => getEditor(blockId)?.sketch?.redo()}>
+                <button type="button" className="sketch-btn" tabIndex={-1} disabled={!canRedo} title={`Redo (${shortcutText("edit.redo")})`} onClick={() => void redo(blockId)}>
                   <Icon name="redo" />
                   <span>Redo</span>
                 </button>

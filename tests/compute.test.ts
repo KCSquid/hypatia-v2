@@ -106,6 +106,49 @@ describe("suggestCompletion", () => {
   });
 });
 
+describe("answers that were wrong or missing", () => {
+  it.each([
+    ["999999999\\times999999999", "999999998000000001"],
+    ["2^{60}", "1152921504606846976"],
+    ["2^{53}+1", "9007199254740993"],
+    ["20!", "2432902008176640000"],
+    ["25!", "1.551121004\\times10^{25}"],
+    ["123456789012.5\\times3", "370370367037.5"],
+    ["\\sqrt8", "2\\sqrt{2}"],
+    ["\\log_28", "3"],
+    ["2.5(3)", "7.5"],
+    ["25.6\\left(70\\right)", "1792"],
+    ["\\tan60", "\\sqrt{3}"],
+    ["\\sqrt[3]{-8}", "-2"],
+    ["\\sqrt[3]{-27}+1", "-2"],
+    ["5C2", "10"],
+    ["5P2", "20"],
+    ["\\binom{5}{2}", "10"],
+    ["{}_{52}C_5", "2598960"],
+    ["\\sum_{n=1}^{4}n^2", "30"],
+    ["\\prod_{k=1}^{4}k", "24"],
+    ["1,000+1", "1001"],
+    ["1{,}000+1", "1001"],
+    ["\\max(1,200)", "200"],
+    ["\\text{area }2\\cdot3", "6"],
+  ])("%s= is %s", (latex, answer) => {
+    expect(suggestCompletion(`${latex}=`)).toBe(answer);
+  });
+
+  it.each([
+    "5\\text{ m}+3\\text{ cm}",
+    "\\sqrt[4]{-8}",
+    "\\sum_{n=1}^{4}nx",
+    "\\sum_{n=1}^{\\infty}\\frac{1}{n^2}",
+    "\\sum_{n=1}^kn",
+    "\\int_0^1 x dx",
+    "x=1,2",
+    "5Cx",
+  ])("%s= has no answer", (latex) => {
+    expect(suggestCompletion(`${latex}=`)).toBeNull();
+  });
+});
+
 describe("splitTopLevelEquals", () => {
   it("ignores = inside braces", () => {
     expect(splitTopLevelEquals("a=\\sum_{i=1}^n i")).toEqual(["a", "\\sum_{i=1}^n i"]);

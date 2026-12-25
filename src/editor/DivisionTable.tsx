@@ -63,14 +63,20 @@ export const DivisionTable = memo(function DivisionTable({ block }: { block: Div
 
     return registerEditor(blockId, {
       focus(caret) {
+        if (typeof caret === "object" && "cell" in caret && focusCell(caret.cell)) return;
         const target =
           caret === "start"
             ? (cells.find(isBlank) ?? cells[0])
             : (cells.find((c) => c.key === lastKey.current) ?? cells[cells.length - 1]);
         focusCell(target.key);
       },
+      caret: () => (lastKey.current ? { cell: lastKey.current } : "start"),
       isEmpty: () => cells.every(isBlank),
       cells: {
+        setAll(values) {
+          for (const [key, input] of inputs.current) input.value = values[key] ?? "";
+          setEditing(null);
+        },
         currentIsBlank: () => {
           const c = cells[currentIndex()];
           return !c || isBlank(c);

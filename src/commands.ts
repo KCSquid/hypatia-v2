@@ -12,14 +12,14 @@ import {
   type KeyRecord,
   type SketchTool,
 } from "./editor/focus";
-import type { MathfieldElement, Selector } from "mathlive";
 import { KEYMAP, matches, type CommandId, type Scope } from "./keymap";
 import type { DivisionBlock } from "./format/schema";
-import { parseDivision } from "./math/division";
+import { isTooLong, MAX_DEGREE, parseDivision } from "./math/division";
 import * as nb from "./store/notebook";
-import { findLine, targets, type Target } from "./store/ops";
-import { stepTextSize, toggleSidebar } from "./store/settings";
-import { toast, togglePalette, toggleShortcuts, useUI } from "./store/ui";
+import { findLine, targetId, targets, type Target } from "./store/ops";
+import { stepTextSize } from "./store/settings";
+import { toggleSidebar } from "./store/sidebar";
+import { isDialogOpen, toast, togglePalette, toggleShortcuts, useUI } from "./store/ui";
 
 /** The focused line / text block / divider / table, or null (e.g. in the title). */
 export function currentTarget(): Target | null {
@@ -38,7 +38,11 @@ export function startDivision(method: DivisionBlock["method"], blockId: string, 
   const latex = getEditor(lineId)?.getValue?.() ?? found.block.lines[found.index].latex;
   const problem = parseDivision(latex);
   if (!problem) {
-    toast("Write the division on this line first, like (x³ − 8)/(x − 2).");
+    toast(
+      isTooLong(latex)
+        ? `Division tables only go up to the power ${MAX_DEGREE}.`
+        : "Write the division on this line first, like (x³ − 8)/(x − 2).",
+    );
     return;
   }
   if (method === "synthetic" && problem.divisor.length !== 2) {
@@ -67,8 +71,6 @@ type SketchEditor = EditorHandle & Required<Pick<EditorHandle, "sketch">>;
 const drawing = (editor: EditorHandle | undefined, e: KeyboardEvent): editor is SketchEditor =>
   !!editor?.sketch?.isFull() && !isTyping(e);
 
-const inHeading = () => ["title", "subtitle"].includes(activeTargetId() ?? "");
-
 type Ctx = { target: Target | null; event: KeyboardEvent };
 
 /** Runs a command. Returns false when it did not apply, so the key falls
@@ -83,6 +85,14 @@ export function run(command: CommandId, { target, event }: Ctx): boolean {
     case "line.new":
       if (target?.kind !== "line") return false;
       nb.addLineAfter(target.blockId, target.lineId);
+      return true;
+    case "text.math":
+      if (!editor?.math) return false;
+      editor.math();
+      return true;
+    case "line.copyDown":
+      if (target?.kind !== "line") return false;
+      nb.copyLineDown(target.blockId, target.lineId);
       return true;
     case "line.accept":
       return target?.kind === "line" ? (editor?.acceptSuggestion?.() ?? false) : false;
@@ -109,13 +119,7 @@ export function run(command: CommandId, { target, event }: Ctx): boolean {
       if (!target || target.kind === "line") return false;
       if (editor?.sketch?.isFull()) return false; // the page is hidden behind it
       const up = command === "nav.up";
-      if (target.kind === "text") {
-        const ta = event.target as HTMLTextAreaElement;
-        const atEdge = up
-          ? ta.selectionStart === 0 && ta.selectionEnd === 0
-          : ta.selectionStart === ta.value.length;
-        if (!atEdge) return false;
-      }
+      if (editor?.atEdge?.(up ? -1 : 1) === false) return false;
       if (editor?.cells?.moveRow(up ? -1 : 1)) return true;
       nb.navigate(target.blockId, up ? -1 : 1);
       return true;
@@ -193,22 +197,14 @@ export function run(command: CommandId, { target, event }: Ctx): boolean {
       if (!target) return false;
       nb.deleteBlock(target.blockId, focusId);
       return true;
-    case "edit.undo": {
-      // Typing and drawing undo belong to the editor; structural undo to the page.
-      const s = nb.useNotebook.getState();
-      const inEditor = !!target || inHeading();
-      if (inSketchField(event)) return false;
-      if (!isLabel(event) && editor?.sketch?.undo()) return true;
-      if (inEditor && s.lastEdit !== "structure") return false;
-      return nb.undo();
-    }
+    case "edit.undo":
     case "edit.redo": {
-      const s = nb.useNotebook.getState();
-      const inEditor = !!target || inHeading();
-      if (inSketchField(event)) return false;
-      if (!isLabel(event) && editor?.sketch?.redo()) return true;
-      if (inEditor && s.lastEdit !== "structure") return false;
-      return nb.redo();
+      if (isLabel(event) || inSketchField(event)) return false;
+      const travel = command === "edit.undo" ? nb.undo : nb.redo;
+      // With a graph full screen, the page under it is out of sight.
+      if (!editor?.sketch?.isFull()) travel();
+      else if (!editor.sketch.isBusy()) travel(focusId!);
+      return true; // the field's own undo knows nothing of the page's
     }
     case "app.palette":
       togglePalette();
@@ -252,9 +248,29 @@ export function handleKeyDown(event: KeyboardEvent): void {
     event.stopPropagation();
     return;
   }
-  const ui = useUI.getState();
-  const modalOpen = ui.palette || ui.shortcuts || ui.themes;
+  const modalOpen = isDialogOpen(useUI.getState());
   const target = modalOpen ? null : currentTarget();
+  const consume = () => {
+    event.preventDefault();
+    event.stopPropagation();
+  };
+
+  // While a \command is being typed, plain keys are part of it.
+  const field = target ? getEditor(targetId(target))?.pending : undefined;
+  const pending = field?.is() ? field : null;
+  if (pending) {
+    if (matches(event, "Mod+Z")) {
+      pending.cancel();
+      return consume();
+    }
+    if (!event.ctrlKey && !event.metaKey && !event.altKey) {
+      if (event.key !== "Enter" && event.key !== "Tab") return;
+      pending.accept();
+      return consume();
+    }
+  }
+
+  if (target && getEditor(targetId(target))?.onKey?.(event)) return consume();
 
   // Most specific scope first, so e.g. Enter in a text block beats nothing.
   const candidates = KEYMAP.filter(
@@ -264,28 +280,26 @@ export function handleKeyDown(event: KeyboardEvent): void {
   for (const b of candidates) {
     if (b.fieldHandled && target?.kind === "line") continue;
     if (!b.keys.some((k) => matches(event, k))) continue;
-    if (run(b.command, { target, event })) {
-      event.preventDefault();
-      event.stopPropagation();
-      return;
-    }
+    pending?.accept();
+    if (run(b.command, { target, event })) return consume();
   }
 }
 
-const EDIT_KEYS: Record<string, Selector> = {
+const EDIT_KEYS = {
   Backspace: "deleteBackward",
   Delete: "deleteForward",
   ArrowLeft: "moveToPreviousChar",
   ArrowRight: "moveToNextChar",
   Home: "moveToMathfieldStart",
   End: "moveToMathfieldEnd",
-};
+} as const;
 
 /** Inserts typed text into whatever editor has focus. */
 function insertText(text: string) {
-  const el = document.activeElement as (HTMLElement & { executeCommand?: MathfieldElement["executeCommand"] }) | null;
+  const el = document.activeElement;
   if (!el || !text) return;
-  if (el.tagName === "MATH-FIELD" && el.executeCommand) el.executeCommand(["typedText", text]);
+  const { type } = getEditor(activeTargetId() ?? "") ?? {};
+  if (type) type(text);
   else if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
     // execCommand keeps native undo and fires a normal input event.
     document.execCommand("insertText", false, text);
@@ -321,14 +335,10 @@ export function replayKeys(keys: KeyRecord[]): void {
       }
       continue;
     }
-    const mf = el as HTMLElement & { executeCommand?: MathfieldElement["executeCommand"] };
-    if (plain && EDIT_KEYS[k.key] && mf.tagName === "MATH-FIELD") mf.executeCommand?.(EDIT_KEYS[k.key]);
+    const edit = EDIT_KEYS[k.key as keyof typeof EDIT_KEYS];
+    if (plain && edit) getEditor(activeTargetId() ?? "")?.command?.(edit);
   }
   flushText();
 }
 
 setReplayer(replayKeys);
-
-export function reportError(message: string) {
-  toast(message, { kind: "error" });
-}

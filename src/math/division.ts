@@ -50,7 +50,11 @@ export function parseFrac(text: string): Frac | null {
 // Reading the problem
 // ---------------------------------------------------------------------------
 
-const MAX_DEGREE = 8;
+/** The highest power a table goes up to. */
+export const MAX_DEGREE = 8;
+/** Beyond this a line isn't worth multiplying out. */
+const LONGEST = 40;
+let limit = MAX_DEGREE;
 
 /** A polynomial, lowest power first. */
 type Poly = Frac[];
@@ -64,7 +68,7 @@ const polyAdd = (a: Poly, b: Poly): Poly =>
   trim(Array.from({ length: Math.max(a.length, b.length) }, (_, i) => add(a[i] ?? ZERO, b[i] ?? ZERO)));
 const polyNeg = (a: Poly): Poly => a.map(neg);
 function polyMul(a: Poly, b: Poly): Poly | null {
-  if (a.length + b.length - 2 > MAX_DEGREE) return null;
+  if (a.length + b.length - 2 > limit) return null;
   const out: Poly = Array.from({ length: a.length + b.length - 1 }, () => ZERO);
   a.forEach((x, i) => b.forEach((y, j) => (out[i + j] = add(out[i + j], mul(x, y)))));
   return trim(out);
@@ -85,7 +89,7 @@ function toPoly(json: MathJson, seen: Set<string>): Poly | null {
   if (op === "Power") {
     const base = toPoly(args[0], seen);
     const exp = args[1];
-    if (!base || typeof exp !== "number" || !Number.isInteger(exp) || exp < 0 || exp > MAX_DEGREE) return null;
+    if (!base || typeof exp !== "number" || !Number.isInteger(exp) || exp < 0 || exp > limit) return null;
     let out: Poly | null = [frac(1)];
     for (let i = 0; i < exp && out; i++) out = polyMul(out, base);
     return out;
@@ -118,6 +122,12 @@ function toPoly(json: MathJson, seen: Set<string>): Poly | null {
   }
 }
 
+/** The coefficients of a polynomial in one variable, lowest power first; null
+ *  if it is anything else. */
+export function coefficients(json: MathJson): number[] | null {
+  return toPoly(json, new Set())?.map((f) => f.n / f.d) ?? null;
+}
+
 export type DivisionProblem = Pick<DivisionBlock, "variable" | "dividend" | "divisor">;
 
 /** Finds a polynomial division like `\frac{x^3-8}{x-2}` in a line (in the last
@@ -140,6 +150,16 @@ export function parseDivision(latex: string): DivisionProblem | null {
     return { variable: [...seen][0], dividend: texts(dividend), divisor: texts(divisor) };
   }
   return null;
+}
+
+/** True for a division that is only left out because its powers are too high. */
+export function isTooLong(latex: string): boolean {
+  limit = LONGEST;
+  try {
+    return parseDivision(latex) !== null;
+  } finally {
+    limit = MAX_DEGREE;
+  }
 }
 
 /** LaTeX for coefficients given from the highest power down. */

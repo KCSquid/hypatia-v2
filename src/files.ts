@@ -15,10 +15,43 @@ export async function exportCurrent() {
   if (file) download(file.name, file.json);
 }
 
+/** When the last backup was, or the last time we asked for one. */
+const BACKUP_KEY = "hypatia.backup";
+const TWO_WEEKS = 14 * 24 * 60 * 60 * 1000;
+
+function noteBackup() {
+  try {
+    localStorage.setItem(BACKUP_KEY, String(Date.now()));
+  } catch {
+    // storage unavailable: no reminders then
+  }
+}
+
 export async function exportEverything() {
   const file = await exportAllJson();
   download(file.name, file.json);
-  toast("Backup downloaded");
+  noteBackup();
+  if (file.unreadable) {
+    const some = file.unreadable === 1 ? "1 page that can't be opened is" : `${file.unreadable} pages that can't be opened are`;
+    toast(`Backup downloaded. ${some} in it as stored.`, { kind: "error" });
+  } else toast("Backup downloaded");
+}
+
+/** Pages are only in this browser, and clearing its data takes them along. */
+export function remindBackup() {
+  let last: number;
+  try {
+    last = Number(localStorage.getItem(BACKUP_KEY));
+  } catch {
+    return;
+  }
+  if (last && Date.now() - last < TWO_WEEKS) return;
+  noteBackup(); // the first time, this only starts the count
+  if (last)
+    toast("Your pages are only in this browser. It's been a while since you backed them up.", {
+      action: { label: "Back up", run: () => void exportEverything() },
+      seconds: 20,
+    });
 }
 
 /** Opens a file picker and imports every chosen file (any Hypatia format). */

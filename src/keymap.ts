@@ -4,9 +4,8 @@
  * from it, so they cannot drift apart.
  *
  * Key syntax: modifiers joined with "+", then a key. "Mod" is Ctrl (Cmd on
- * macOS). Keys are KeyboardEvent.key values, except single letters and
- * punctuation, which are matched by physical key (KeyboardEvent.code) so that
- * Shift doesn't change them: "Minus", "Slash", "Backslash", "Period", "S".
+ * macOS). Keys are KeyboardEvent.key values, except punctuation, which has the
+ * name of the key it's on: "Minus", "Slash", "Backslash", "Period", "Comma".
  */
 
 export const isMac =
@@ -19,6 +18,8 @@ export type Scope = "global" | "block" | "line" | "text" | "divider" | "division
 
 export type CommandId =
   | "line.new"
+  | "line.copyDown"
+  | "text.math"
   | "line.accept"
   | "line.deleteIfEmpty"
   | "line.synthetic"
@@ -76,15 +77,17 @@ export interface Binding {
 export const KEYMAP: Binding[] = [
   // Writing
   { command: "line.new", keys: ["Enter"], scope: "line", group: "Writing", label: "New line in this block" },
+  { command: "line.copyDown", keys: ["Shift+Enter"], scope: "line", group: "Writing", label: "Copy this line down to edit it (on an empty line: copy the one above)" },
   { command: "block.newMath", keys: ["Mod+Enter"], scope: "global", group: "Writing", label: "New math block below" },
   { command: "block.newText", keys: ["Mod+Shift+Enter"], scope: "global", group: "Writing", label: "New text block below" },
   { command: "block.newMath", keys: ["Enter"], scope: "text", group: "Writing", label: "In text: new math block (Shift+Enter for a new paragraph)" },
+  { command: "text.math", keys: ["Mod+E"], scope: "text", group: "Writing", label: "In text: math, and back to words (or type $x^2$)" },
   { command: "block.divider", keys: ["Mod+Shift+Minus"], scope: "global", group: "Writing", label: "Insert divider" },
   // Before line.deleteIfEmpty: Backspace steps back through blank cells first.
   { command: "cell.back", keys: ["Backspace"], scope: "division", group: "Division tables", label: "In a blank cell: previous cell" },
   { command: "line.deleteIfEmpty", keys: ["Backspace"], scope: "block", group: "Writing", label: "Delete an empty line, text block, divider, table or sketch" },
   { command: "block.delete", keys: ["Mod+Shift+Backspace"], scope: "block", group: "Writing", label: "Delete block" },
-  { command: "edit.undo", keys: ["Mod+Z"], scope: "global", group: "Writing", label: "Undo (inside a line: undo typing)" },
+  { command: "edit.undo", keys: ["Mod+Z"], scope: "global", group: "Writing", label: "Undo" },
   { command: "edit.redo", keys: ["Mod+Shift+Z", "Mod+Y"], scope: "global", group: "Writing", label: "Redo" },
 
   // Moving around
@@ -130,14 +133,23 @@ export const KEYMAP: Binding[] = [
   { command: "app.shortcuts", keys: ["Mod+Slash"], scope: "global", group: "App", label: "Show shortcuts" },
 ];
 
-const CODE_KEYS: Record<string, string> = {
-  Minus: "Minus",
-  Slash: "Slash",
-  Backslash: "Backslash",
-  Space: "Space",
-  Period: "Period",
-  Comma: "Comma",
-};
+const SYMBOLS: Record<string, string> = { Minus: "-", Slash: "/", Backslash: "\\", Period: ".", Comma: ",", "=": "=" };
+/** What Shift makes of those on a US keyboard. */
+const SHIFTED: Record<string, string> = { _: "-", "?": "/", "|": "\\", ">": ".", "<": "," };
+const CODES: Record<string, string> = { "=": "Equal" };
+
+/** Whether the event is this key, whatever the layout. What a key writes comes
+ *  first (Z is elsewhere on a German keyboard), and where it is only counts if
+ *  it writes nothing we know, as on a Russian one, or for the digits on a
+ *  French one. */
+function isKey(e: KeyboardEvent, key: string): boolean {
+  if (key === "Space") return e.code === "Space" || e.key === " ";
+  const symbol = SYMBOLS[key];
+  if (!symbol && key.length > 1) return e.key === key;
+  const wrote = SHIFTED[e.key] ?? e.key;
+  if (/^[a-z0-9]$/i.test(wrote) || Object.values(SYMBOLS).includes(wrote)) return wrote.toUpperCase() === (symbol ?? key).toUpperCase();
+  return e.code === (symbol ? (CODES[key] ?? key) : `${/\d/.test(key) ? "Digit" : "Key"}${key.toUpperCase()}`);
+}
 
 /** True if the event matches one key combo like "Mod+Shift+S". */
 export function matches(e: KeyboardEvent, combo: string): boolean {
@@ -146,13 +158,12 @@ export function matches(e: KeyboardEvent, combo: string): boolean {
   const mods = new Set(parts);
   const mod = isMac ? e.metaKey : e.ctrlKey;
   if (mods.has("Mod") !== mod) return false;
-  if (mods.has("Shift") !== e.shiftKey) return false;
+  // Some layouts need Shift to write the symbol at all.
+  if (mods.has("Shift") !== e.shiftKey && !(e.shiftKey && e.key === SYMBOLS[key])) return false;
   if (mods.has("Alt") !== e.altKey) return false;
   // The other platform modifier must not be held (e.g. Ctrl on macOS).
   if (isMac ? e.ctrlKey : e.metaKey) return false;
-  if (CODE_KEYS[key]) return e.code === key;
-  if (key.length === 1) return e.code === `Key${key.toUpperCase()}` || e.key.toUpperCase() === key.toUpperCase();
-  return e.key === key;
+  return isKey(e, key);
 }
 
 const LABELS: Record<string, string> = {

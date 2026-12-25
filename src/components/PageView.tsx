@@ -1,8 +1,9 @@
 import { useLayoutEffect, useRef } from "react";
 import { runFromButton } from "../commands";
 import { BlockView } from "../editor/Blocks";
-import { registerEditor, requestFocus } from "../editor/focus";
+import { registerEditor, requestFocus, type Caret } from "../editor/focus";
 import { Icon } from "../editor/Icon";
+import { autoSize, textCaret } from "../editor/textarea";
 import { shortcutText } from "../keymap";
 import { animate } from "../motion";
 import { addBlockAfter, setSubtitle, setTitle, useNotebook } from "../store/notebook";
@@ -14,21 +15,31 @@ function focusFirstBlock() {
   else addBlockAfter(null, "math", "title");
 }
 
-/** The title or the line under it. Enter goes straight to the work; the arrow
- *  keys go through both. */
-function Heading({ id, value, placeholder, label, onChange }: { id: "title" | "subtitle"; value: string; placeholder: string; label: string; onChange(v: string): void }) {
-  const ref = useRef<HTMLInputElement>(null);
-  useLayoutEffect(
-    () =>
-      registerEditor(id, {
-        focus: () => ref.current?.focus(),
-        isEmpty: () => !ref.current?.value,
-      }),
-    [id],
-  );
+/** The title or the line under it. A long one wraps, but it is one line of
+ *  text: Enter goes straight to the work, and the arrow keys go through both. */
+function Heading({ id, value, placeholder, label, onChange }: { id: "title" | "subtitle"; value: string; placeholder: string; label: string; onChange(v: string, from: Caret): void }) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const from = useRef(0);
+  useLayoutEffect(() => {
+    const ta = ref.current!;
+    const observer = new ResizeObserver(() => {
+      const scale = getComputedStyle(ta).fontSize + ta.clientWidth;
+      if (scale === ta.dataset.sizedFor) return;
+      ta.dataset.sizedFor = scale;
+      autoSize(ta);
+    });
+    observer.observe(ta);
+    const unregister = registerEditor(id, { ...textCaret(ta), isEmpty: () => !ta.value });
+    return () => {
+      observer.disconnect();
+      unregister();
+    };
+  }, [id]);
+  useLayoutEffect(() => autoSize(ref.current!), [value]);
   return (
-    <input
+    <textarea
       ref={ref}
+      rows={1}
       className={id}
       data-target-id={id}
       value={value}
@@ -36,11 +47,17 @@ function Heading({ id, value, placeholder, label, onChange }: { id: "title" | "s
       aria-label={label}
       autoComplete="off"
       spellCheck={false}
-      onChange={(e) => onChange(e.target.value)}
+      onBeforeInput={(e) => (from.current = e.currentTarget.selectionStart)}
+      onChange={(e) => onChange(e.target.value.replace(/\s*[\r\n]+\s*/g, " "), from.current)}
       onKeyDown={(e) => {
-        if (e.key === "ArrowDown" && id === "title") requestFocus("subtitle");
-        else if (e.key === "ArrowUp" && id === "subtitle") requestFocus("title");
-        else if (e.key === "Enter" || e.key === "ArrowDown") focusFirstBlock();
+        const { value: text, selectionStart: start, selectionEnd: end } = e.currentTarget;
+        // In a title of several rows, up and down go through those first.
+        const oneRow = e.currentTarget.clientHeight < 1.9 * parseFloat(getComputedStyle(e.currentTarget).lineHeight);
+        const down = e.key === "ArrowDown" && (oneRow || start === text.length);
+        const up = e.key === "ArrowUp" && (oneRow || end === 0);
+        if (down && id === "title") requestFocus("subtitle");
+        else if (up && id === "subtitle") requestFocus("title");
+        else if (e.key === "Enter" || down) focusFirstBlock();
         else return;
         e.preventDefault();
       }}
@@ -64,7 +81,7 @@ export function PageView() {
     <article ref={ref} className="page">
       <Heading id="title" value={title} placeholder="Untitled" label="Page title" onChange={setTitle} />
       <Heading id="subtitle" value={subtitle} placeholder="Add a subtitle" label="Page subtitle" onChange={setSubtitle} />
-      {/* Remounted from the store only on page open and undo/redo. */}
+      {/* Remounted from the store only when a page is opened. */}
       <Glide key={`${pageId}:${epoch}`} shape={blocks.map((b) => (b.kind === "math" ? [b.id, ...b.lines.map((l) => l.id)].join() : b.id)).join()}>
         {blocks.map((b) => (
           <BlockView key={b.id} block={b} />

@@ -1,0 +1,118 @@
+F=ma | 20=4a | a=5
+v^2=v_0^2+2ad | v^2=0+2\left(9.8\right)\left(20\right) | v^2=392 | v=19.8
+v^2=v_0^2+2ad | v=\sqrt{2\left(9.8\right)\left(20\right)} | v=19.8 | t=\frac{19.8}{9.8}=2.02
+d=v_0t+\frac12at^2 | 20=\frac12\left(9.8\right)t^2 | t^2=\frac{40}{9.8} | t=2.02
+4.9t^2-20t-5=0 | t=\frac{20\pm\sqrt{400+98}}{9.8} | t=\frac{20\pm22.3}{9.8} | t=4.32 | t=-0.23
+PV=nRT | n=\frac{PV}{RT} | n=\frac{\left(101.3\right)\left(2.5\right)}{\left(8.314\right)\left(298\right)} | n=0.102
+\frac{x+1}{x-2}=3 | x+1=3\left(x-2\right) | x+1=3x-6 | 7=2x | x=3.5
+\frac{x^2-9}{x-3} | =\frac{\left(x-3\right)\left(x+3\right)}{x-3} | =x+3
+\frac{1}{x}+\frac{1}{x+1} | =\frac{x+1+x}{x\left(x+1\right)} | =\frac{2x+1}{x^2+x}
+\sqrt{50} | =\sqrt{25\cdot2} | =5\sqrt2
+\frac{1}{\sqrt2} | =\frac{\sqrt2}{2} | =0.707
+\frac{3}{2+\sqrt5} | =\frac{3\left(2-\sqrt5\right)}{4-5} | =-6+3\sqrt5
+3^{2x}-4\left(3^x\right)+3=0 | \left(3^x-1\right)\left(3^x-3\right)=0 | 3^x=1 | x=0 | 3^x=3 | x=1
+\ln x=2 | x=\exponentialE^2 | x=7.39
+e^{2x}=10 | 2x=\ln10 | x=\frac{\ln10}{2} | x=1.15
+\log_2x+\log_2\left(x-2\right)=3 | \log_2\left(x^2-2x\right)=3 | x^2-2x=8 | x^2-2x-8=0 | \left(x-4\right)\left(x+2\right)=0 | x=4
+\log_28 | =\log_22^3 | =3
+\tan x=1 | x=45 | x=225
+\cos2x=\frac12 | 2x=60 | x=30
+\sin^2x=\frac14 | \sin x=\pm\frac12 | x=30,150 | x=210, 330
+2\sin x\cos x=\cos x | 2\sin x\cos x-\cos x=0 | \cos x\left(2\sin x-1\right)=0 | \cos x=0 | \sin x=\frac12 | x=90
+\sin\left(x+\frac{\pi}{2}\right) | =\sin x\cos\frac{\pi}{2}+\cos x\sin\frac{\pi}{2} | =\cos x
+a^2+b^2=c^2 | 3^2+4^2=c^2 | 25=c^2 | c=5
+c^2=a^2+b^2 | c=\sqrt{9+16} | c=5
+\frac{\sin A}{a}=\frac{\sin B}{b} | \frac{\sin A}{8}=\frac{\sin50}{10} | \sin A=\frac{8\sin50}{10} | \sin A=0.613 | A=37.8
+\frac{\sin A}{8}=\frac{\sin50}{10} | A=\sin^{-1}\left(0.613\right) | A=38
+m=\frac{y_2-y_1}{x_2-x_1} | m=\frac{7-3}{4-2} | m=\frac42 | m=2 | y-3=2\left(x-2\right) | y=2x-1
+y=x^2+6x+5 | y=x^2+6x+9-9+5 | y=\left(x+3\right)^2-4
+P\left(2\right)=2^3-7\left(2\right)+6 | =8-14+6 | =0
+f\left(x\right)=x^2-4 | f\left(3\right)=9-4 | f\left(3\right)=5
+f\left(x\right)=x^2 | g\left(x\right)=x+1 | f\left(x\right)=3x
+f\left(x\right)=2x+3 | y=2x+3 | x=2y+3 | y=\frac{x-3}{2}
+t_n=a+\left(n-1\right)d | t_{10}=3+9\left(4\right) | t_{10}=39
+S_n=\frac{n}{2}\left(2a+\left(n-1\right)d\right) | S_{10}=5\left(6+36\right) | S_{10}=210
+A=1000\left(1+\frac{0.05}{12}\right)^{24} | A=1104.94
+A=1000\left(1.00417\right)^{24} | A=1105
+\left|2x+1\right|<5 | -5<2x+1<5 | -6<2x<4 | -3<x<2
+\frac{x}{-2}>3 | x<-6
+x^2+2x-8\le0 | \left(x+4\right)\left(x-2\right)\le0 | -4\le x\le2
+x^2>9 | x>3\text{ or }x<-3
+3\left(x-1\right)=2\left(x+4\right) | 3x-3=2x+8 | x=11 | 3\left(10\right)=2\left(15\right) | 30=30
+2x+3y=12 | 3y=12-2x | y=4-\frac23x
+x+y=10 | x-y=2 | 2x=12 | x=6 | 6+y=10 | y=4
+x=2y | 2\left(2y\right)+y=10 | 5y=10 | y=2 | x=4
+\frac{2}{3}+\frac{1}{4} | =\frac{8}{12}+\frac{3}{12} | =\frac{11}{12}
+\frac23\div\frac14 | =\frac23\cdot\frac41 | =\frac83
+12\div4\times3 | =3\times3 | =9
+-3^2+4 | =-9+4 | =-5
+\left(-3\right)^2-\left(-2\right) | =9+2 | =11
+\left(2x^3\right)\left(3x^2\right) | =6x^5
+\frac{12x^5}{4x^2} | =3x^3
+\left(x^{-2}\right)^3 | =x^{-6} | =\frac{1}{x^6}
+x^{\frac12} | =\sqrt x
+8^{\frac23} | =\left(\sqrt[3]{8}\right)^2 | =4
+\left(-8\right)^{\frac13} | =-2
+\sqrt{x+5}=x-1 | x+5=x^2-2x+1 | 0=x^2-3x-4 | 0=\left(x-4\right)\left(x+1\right) | x=4,-1 | x=4
+V=\frac43\pi r^3 | V=\frac43\pi\left(5\right)^3 | V=524
+V=\frac43\pi\left(5\right)^3 | V=523.6
+r^3=\frac{3V}{4\pi} | r=\sqrt[3]{\frac{3\left(500\right)}{4\pi}} | r=4.92
+x=\frac{-b\pm\sqrt{b^2-4ac}}{2a} | x=\frac{4\pm\sqrt{16-12}}{2} | x=\frac{4\pm2}{2} | x=3 | x=1
+x=\frac{4+2}{2} | x=3 | x=\frac{4-2}{2} | x=1
+\frac{5}{x}=\frac{10}{8} | 40=10x | 4=x
+0.05x=12 | x=240
+15\%\cdot80 | =12
+3x=2 | x=0.7
+\frac{2\pi}{3} | =2.09
+\frac{\pi}{180}\cdot60 | =\frac{\pi}{3}
+120\degree\cdot\frac{\pi}{180} | =\frac{2\pi}{3}
+\sin x=0.5 | x=30\degree | x=180\degree-30\degree=150\degree
+\sin x=-\frac{\sqrt3}{2} | x=240 | x=300
+\cos x=0.3 | x=72.5 | x=360-72.5 | x=287.5
+\tan x=-1 | x=135
+\sec x=2 | \cos x=\frac12 | x=60
+1+\tan^2x=\sec^2x | \tan^2x=\sec^2x-1
+\cos2x=1-2\sin^2x | 2\sin^2x=1-\cos2x | \sin^2x=\frac{1-\cos2x}{2}
+E=mc^2 | E=\left(2\right)\left(3\times10^8\right)^2 | E=1.8\times10^{17}
+\frac{\left(6.67\times10^{-11}\right)\left(5.98\times10^{24}\right)}{\left(6.38\times10^6\right)^2} | =9.8
+x^3-6x^2+11x-6=0 | \left(x-1\right)\left(x^2-5x+6\right)=0 | \left(x-1\right)\left(x-2\right)\left(x-3\right)=0 | x=1,2,3
+x^3-x=0 | x\left(x^2-1\right)=0 | x=0 | x^2=1 | x=\pm1
+x^2+4x+1=0 | x=-2\pm\sqrt3 | x=-0.27 | x=-3.73
+5!=120
+\left(x+2\right)^3 | =x^3+6x^2+12x+8
+2x^2-8 | =2\left(x^2-4\right) | =2\left(x-2\right)\left(x+2\right)
+x\left(x+3\right)=10 | x^2+3x=10 | x^2+3x-10=0 | \left(x+5\right)\left(x-2\right)=0 | x=2
+2l+2w=40 | l+w=20 | l=20-w | A=w\left(20-w\right) | A=20w-w^2
+P=2\left(l+w\right) | 40=2\left(12+w\right) | 20=12+w | w=8
+f\left(x\right)=x^2 | f\left(x+h\right)=\left(x+h\right)^2
+m=2 | b=3 | y=2x+3
+\left(3,4\right) | \left(5,8\right) | m=\frac{8-4}{5-3}=2
+x=5 | y=2\left(5\right)+1 | y=11
+\frac{dy}{dx}=2x | y=x^2+C
+\int2xdx | =x^2+C
+1000\left(1.06\right)^5 | =1338.23
+\frac{7}{11} | =0.64
+\frac{100}{7} | =14
+\frac{22}{7}=3.14
+2x-3y=6 | \text{let }x=0 | -3y=6 | y=-2 | \text{let }y=0 | 2x=6 | x=3
+n=5 | \frac{n\left(n-1\right)}{2}=10
+x-4=0 | x=4 | x+1=0 | x=-1
+2^x=5 | \log2^x=\log5 | x\log2=\log5 | x=2.32
+\left(\frac12\right)^{\frac{t}{8}}=0.1 | \frac t8=\frac{\log0.1}{\log0.5} | t=26.6
+\sin\theta=\frac35 | \cos\theta=\frac45 | \tan\theta=\frac34
+\sin A=0.8 | \cos A=0.6
+x+3=5 | x+3-3=5-3 | x=2
+4x+2=2x+10 | 2x+2=10 | 2x=8 | x=4
+\frac{x}{3}+\frac{x}{4}=7 | \frac{4x+3x}{12}=7 | 7x=84 | x=12
+-x=5 | x=-5
+\left(2x-1\right)\left(x+4\right)=0 | x=\frac12 | x=-4
+x^2=50 | x=5\sqrt2 | x=7.07
+a_n=2n+1 | a_1=3 | a_2=5
+\frac{4}{6}=\frac{2}{3}
+2x+1=7 | \Rightarrow2x=6 | \Rightarrow x=3 | \therefore x=3
+\left|x\right|=4 | x=4 | x=-4
+ax+b=c | ax=c-b | x=\frac{c-b}{a}
+x=0.1\overline{6}
+xy=12 | y=\frac{12}{x}
+180-90-35 | =55
+1.5^2+2^2=c^2 | 6.25=c^2 | 2.5=c

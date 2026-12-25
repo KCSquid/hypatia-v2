@@ -1,8 +1,8 @@
 # Manual test script
 
 Automated tests (`pnpm test`) cover the data format, the converter, the
-calculator, division checking and the store (no stale writes, one writer, flush on page
-switch, undo/redo, import/export). This script covers what needs a real
+calculator, division checking, shortcuts on other keyboards and the store (no
+stale writes, one writer, failed saves, two tabs, undo/redo, backups, courses, search). This script covers what needs a real
 browser and real keystrokes. Run it against `pnpm dev` and again against
 `pnpm build && pnpm preview` (for the offline check).
 
@@ -27,19 +27,44 @@ s.page.blocks.map(b => b.kind === "math" ? b.lines.map(l => l.latex) : b.kind)
    still says "Saving…". The edit survives (flush on `pagehide`).
 4. Type in a line, then within half a second switch pages from the sidebar,
    then switch back. The edit is there.
-5. While typing anywhere, the caret never jumps and no text reappears or
+5. Open the page in a second tab and type there: it shows in the first. Type in
+   both within half a second: one version stays, the other becomes a page
+   called "… (other version)".
+6. Type `x^10+1`: `x¹⁰ + 1`. Type `\alp` and click elsewhere: it is not lost.
+   Type `for x`, `x=2 or x=3`: words, with math after them.
+7. Paste three lines of LaTeX into a line: three lines. One **Ctrl+Z** takes
+   them back.
+8. Type `2x+4=10` and press **Shift+Enter**: the same line below, caret in the
+   same place. Without pausing, **Shift+Enter** and type `+1`: it goes into the
+   newest copy. **Enter**, then **Shift+Enter** on the empty line: it fills with
+   the line above. **Ctrl+Z** takes back one copy at a time.
+9. A very long line gets smaller to fit; a very long title wraps.
+10. In a text block, without pausing: `Let ` **Ctrl+E** `x+1/2` **Enter** ` be`:
+   words with math in them. Type `$x^2$`: math; one **Ctrl+Z** brings the dollar
+   signs back. "It costs $5 and $10" stays as it is.
+11. ←/→ and **Backspace** go into the math from both sides, and math you empty
+   is gone. Select some typed math and press **Ctrl+E**. Tall fractions leave the
+   words on the ruled lines.
+12. `# `, `- ` and `1. ` at the start of a line make a heading, a list and a
+   numbered list (**Shift+Enter** starts a new line). In a list, **Enter** goes on
+   and in an empty point ends it, and **Tab** / **Shift+Tab** move in and out.
+   Copy and paste all of it: it is the same. Everything here can be undone.
+13. While typing anywhere, the caret never jumps and no text reappears or
    disappears on its own.
 
 ## 2. Real data
 
 1. Import `tests/fixtures/v1-trig-identities.json` (Ctrl+K → Import…).
    - Title "Lots of Trigonometric Identities", 31 math blocks, 3 dividers,
-     210 lines (`document.querySelectorAll("math-field").length === 210`).
+     210 lines (`document.querySelectorAll(".block-math > .line").length === 210`).
+     It opens without a pause, and scrolling never shows a line jump.
 2. Ctrl+K → Export page. Re-import the exported file: a second identical copy
    appears (new ids).
 3. `pnpm convert tests/fixtures/v1-trig-identities.json out.json` prints
    "34 blocks, 210 math lines".
-4. Import something that is not a Hypatia file: a readable error toast
+4. Export all pages, delete one and import the backup: only that one comes back.
+   Import it again: everything is already here.
+5. Import something that is not a Hypatia file: a readable error toast
    appears; nothing is added.
 
 ## 3. Math
@@ -76,8 +101,8 @@ s.page.blocks.map(b => b.kind === "math" ? b.lines.map(l => l.latex) : b.kind)
 2. **D**, then drag: a dashed line. **L**, click, type `x = 2`, **Enter**: a
    label; clicking away from an empty one removes it. **E**, then drag: only
    what you touch is rubbed out.
-3. **Ctrl+Z** / **Ctrl+Y** step through the drawing without touching lines
-   typed elsewhere. Reload: the sketch is still there.
+3. Full screen, **Ctrl+Z** / **Ctrl+Y** step through the drawing and stop where
+   it began. Reload: the sketch is still there.
 4. **Enter** goes back to the page, and again moves on to the line below.
    **Backspace** on a blank preview
    deletes it.
@@ -108,6 +133,12 @@ s.page.blocks.map(b => b.kind === "math" ? b.lines.map(l => l.latex) : b.kind)
    after zooming, moving around and going back to the page. Click it again: it
    is as you drew it. The eraser removes an endless line as a whole.
 
+6. Type `2x+4=10` **Enter** `2x=14` **Enter** `x=7` **Enter**: a red bar beside
+   `2x=14` and nowhere else. No bar shows while you type in a line. Point at the
+   bar: it says that the line doesn't follow, not why. Change it to `2x=6`: its bar
+   goes, and `x=7` gets one. **Ctrl+Z** brings the first one back.
+7. Sidebar → Steps → Off: no bars. They aren't printed either.
+
 ## 4. Keyboard
 
 1. Ctrl+/ opens the shortcut sheet. Try every entry; each does what it says.
@@ -115,14 +146,21 @@ s.page.blocks.map(b => b.kind === "math" ? b.lines.map(l => l.latex) : b.kind)
 2. ↑/↓ at the top/bottom edge of a line, ←/→ at its ends, move between lines
    and blocks. Alt+↑/↓ moves a line (crossing into the next block at the
    edge), Alt+Shift+↑/↓ moves a block.
-3. Ctrl+Z after deleting/moving a line or block restores it; Ctrl+Z right
-   after typing undoes the typing inside the line instead.
+3. Type in a line, delete another, change the title, then press Ctrl+Z three
+   times: each is taken back, last one first, with the caret where it was.
 4. Delete a page from the sidebar; "Undo" in the toast brings it back.
 5. Ctrl+K reaches: pages, New page, Rename, theme, light/dark, text size, angle,
    Print, Export page, Export all, Import, Undo/Redo, sidebar, shortcuts, Delete
    page. Typing a theme's name finds it, and part of a subtitle finds its page.
 6. The bar at the bottom adds below the block you are in, or at the end of the
    page when you are in none.
+7. Click "Add to a course" at the top of a page and type `Math 12`: the sidebar
+   groups the page under it. "New page" makes the next one in the same course.
+   Point at a course: + adds a page, ⋯ renames or removes it. Fold it: only the
+   open page stays. Point at a page: ⋯ pins, moves or deletes it.
+8. Ctrl+K, then type something that is on a page, as math (`sin(2x)`, `1/2`,
+   `x^2+4`) or words. **Enter** opens the page with the caret in that line, and
+   the line in view, also far down a long page and on the page you are on.
 
 ## 5. Looks
 
@@ -147,3 +185,11 @@ s.page.blocks.map(b => b.kind === "math" ? b.lines.map(l => l.latex) : b.kind)
 1. `pnpm build && pnpm preview`, open the app once, then stop the network
    (DevTools → Network → Offline) and reload. The app loads and math renders
    with its fonts (everything is bundled; nothing comes from a CDN).
+2. Build again after a change and reload online: the new version opens.
+
+## 7. Phone or tablet
+
+1. On a narrow screen the sidebar starts closed, lies over the page, and closes
+   when you open a page, press × or tap beside it.
+2. Tap a line: the math keyboard opens, and the line stays in view above it.
+   Its Enter key makes a new line. Tap the answer after `=` to accept it.

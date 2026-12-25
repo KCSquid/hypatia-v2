@@ -1,14 +1,17 @@
 import { memo, useLayoutEffect, useRef } from "react";
 import type { Block, MathBlock as MathBlockT, TextBlock as TextBlockT } from "../format/schema";
-import { setText } from "../store/notebook";
-import { useSettings } from "../store/settings";
+import { shortcutText } from "../keymap";
+import { endRun, setText } from "../store/notebook";
 import { DivisionTable } from "./DivisionTable";
 import { registerEditor } from "./focus";
-import { BlockMenu } from "./LineMenu";
+import { BlockMenu, TextMenu } from "./LineMenu";
 import { MathLine } from "./MathLine";
 import { Sketch } from "./Sketch";
+import { useSteps } from "./steps";
+import { createTextEditor } from "./textEditor";
 
 const MathBlockView = memo(function MathBlockView({ block }: { block: MathBlockT }) {
+  const markOf = useSteps(block.lines);
   return (
     <div className="block block-math">
       {block.lines.map((line) => (
@@ -17,67 +20,48 @@ const MathBlockView = memo(function MathBlockView({ block }: { block: MathBlockT
           blockId={block.id}
           lineId={line.id}
           initialLatex={line.latex}
+          mark={markOf(line)}
         />
       ))}
     </div>
   );
 });
 
-function autoSize(ta: HTMLTextAreaElement) {
-  ta.style.height = "auto";
-  ta.style.height = `${ta.scrollHeight}px`;
-}
-
-/** Uncontrolled textarea: filled once from the store, reports edits upward. */
+/** Filled once from the store, reports edits upward (see textEditor.ts). */
 const TextBlockView = memo(function TextBlockView({ block }: { block: TextBlockT }) {
-  const ref = useRef<HTMLTextAreaElement>(null);
-  const initial = useRef(block.text);
+  const ref = useRef<HTMLDivElement>(null);
+  const latest = useRef(block.text);
   const blockId = block.id;
 
   useLayoutEffect(() => {
-    const ta = ref.current!;
-    ta.value = initial.current;
-    autoSize(ta);
-    return registerEditor(blockId, {
-      focus(at) {
-        ta.focus();
-        const pos = at === "start" ? 0 : ta.value.length;
-        ta.setSelectionRange(pos, pos);
-      },
-      isEmpty: () => ta.value === "",
+    const editor = createTextEditor(ref.current!, blockId, latest.current, (text, from, ownStep) => {
+      latest.current = text; // for React's development double run
+      if (ownStep) endRun();
+      setText(blockId, text, from);
+      if (ownStep) endRun();
     });
+    const unregister = registerEditor(blockId, editor);
+    return () => {
+      unregister();
+      editor.destroy();
+    };
   }, [blockId]);
-
-  // The same words take more or fewer rows at another text size or width.
-  const textSize = useSettings((s) => s.textSize);
-  useLayoutEffect(() => {
-    const ta = ref.current!;
-    let width = 0;
-    const observer = new ResizeObserver(() => {
-      if (ta.clientWidth === width) return;
-      width = ta.clientWidth;
-      autoSize(ta);
-    });
-    observer.observe(ta);
-    return () => observer.disconnect();
-  }, [textSize]);
 
   return (
     <div className="block block-text">
       <div className="line">
-        <textarea
+        <div
           ref={ref}
           className="text-input"
           data-target-id={blockId}
-          rows={1}
-          placeholder="Write something…"
+          contentEditable
+          suppressContentEditableWarning
+          role="textbox"
+          aria-multiline="true"
           aria-label="Text"
-          onInput={(e) => {
-            autoSize(e.currentTarget);
-            setText(blockId, e.currentTarget.value);
-          }}
+          data-placeholder={`Write something… (${shortcutText("text.math")} for math)`}
         />
-        <BlockMenu blockId={blockId} />
+        <TextMenu blockId={blockId} />
       </div>
     </div>
   );

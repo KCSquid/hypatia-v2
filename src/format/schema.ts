@@ -3,10 +3,11 @@ import { z } from "zod";
 /** Current on-disk / in-DB data format. Bump FORMAT_VERSION and add a step in
  *  migrate.ts whenever this shape changes. */
 export const FORMAT_NAME = "hypatia";
-export const FORMAT_VERSION = 4;
-/** v3 is the same shape without subtitles, and v2 also without division and
- *  sketch blocks, so both are read as-is. */
-const READABLE_VERSIONS = z.union([z.literal(2), z.literal(3), z.literal(FORMAT_VERSION)]);
+export const FORMAT_VERSION = 5;
+/** Older ones are the same shape with less in it, so they are read as-is: v4
+ *  has no courses or pins, v3 also no subtitles, and v2 also no division and
+ *  sketch blocks. */
+const READABLE_VERSIONS = z.union([z.literal(2), z.literal(3), z.literal(4), z.literal(FORMAT_VERSION)]);
 
 export const lineSchema = z.object({
   id: z.string().min(1),
@@ -111,6 +112,11 @@ export const pageSchema = z.object({
   title: z.string(),
   /** A line under the title, like "4.2 #6. Factor fully". */
   subtitle: z.string().optional(),
+  /** The course it is filed under, by name. A course is nothing more than the
+   *  pages that name it. */
+  course: z.string().min(1).optional(),
+  /** Kept at the top of the sidebar. */
+  pinned: z.boolean().optional(),
   createdAt: z.number(),
   updatedAt: z.number(),
   blocks: z.array(blockSchema),
@@ -143,6 +149,8 @@ export type SketchBlock = z.infer<typeof sketchBlockSchema>;
 export type SketchDrawing = Pick<SketchBlock, "strokes" | "labels" | "notes" | "xStep" | "yStep">;
 export type Block = z.infer<typeof blockSchema>;
 export type Page = z.infer<typeof pageSchema>;
+/** Where a page is kept, as opposed to what is on it. */
+export type Filing = Pick<Page, "course" | "pinned">;
 export type HypatiaFile = z.infer<typeof fileSchema>;
 
 export function newId(): string {

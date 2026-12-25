@@ -1,22 +1,23 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Icon, type IconName } from "../editor/Icon";
+import { useEffect, useMemo, useState } from "react";
+import { Icon } from "../editor/Icon";
 import { exportCurrent, exportEverything, pickAndImport, printPage } from "../files";
 import { KEYMAP, keyLabels, shortcutText, type Binding } from "../keymap";
+import { convertLatexToMarkup } from "mathlive";
 import { useFarewell } from "../motion";
-import { addSketch, createPage, deletePage, openPage, redo, undo, useNotebook } from "../store/notebook";
-import { pickTheme, stepTextSize, toggleAngle, toggleAnswers, toggleMode, toggleSidebar, useSettings } from "../store/settings";
-import { closePalette, closeShortcuts, dismissToast, openThemes, toggleShortcuts, useUI, type Toast } from "../store/ui";
+import { excerpt, fold, headingOf, readPages, search, type Hit } from "../search";
+import { addSketch, createPage, deletePage, filePages, openPage, openPageAt, redo, undo, useNotebook } from "../store/notebook";
+import { pickTheme, stepTextSize, toggleAngle, toggleAnswers, toggleMode, toggleSteps, useSettings } from "../store/settings";
+import { toggleSidebar } from "../store/sidebar";
+import { closePalette, closeShortcuts, dismissToast, openCourse, openThemes, toggleShortcuts, useUI, type Toast } from "../store/ui";
 import { THEMES } from "../theme/themes";
 import { requestFocus } from "../editor/focus";
+import { Picker, type PickerItem } from "./Picker";
 
-interface PaletteItem {
-  id: string;
-  icon: IconName;
+interface PaletteItem extends PickerItem {
   label: string;
   hint?: string;
   /** Only listed once you type, so the list starts short. */
   searchOnly?: boolean;
-  run: () => void;
 }
 
 export function CommandPalette() {
@@ -25,32 +26,72 @@ export function CommandPalette() {
   return <PaletteInner />;
 }
 
+/** A line or piece of text that was found, with the page it is on. */
+function hitItem(hit: Hit, query: string): PickerItem {
+  const [before, found, after] = hit.kind === "text" ? excerpt(hit, query.trim().length) : [];
+  return {
+    id: `hit:${hit.page.id}:${hit.id}:${hit.at}:${hit.source}`,
+    icon: hit.kind,
+    label:
+      hit.kind === "math" ? (
+        // LaTeX rendered by MathLive, which escapes it.
+        <span className="hit-math" dangerouslySetInnerHTML={{ __html: convertLatexToMarkup(hit.source) }} />
+      ) : (
+        <>
+          {before}
+          <mark>{found}</mark>
+          {after}
+        </>
+      ),
+    hint: hit.page.title || "Untitled",
+    run: () => void openPageAt(hit.page.id, hit.id),
+  };
+}
+
 function PaletteInner() {
   const pages = useNotebook((s) => s.pages);
   const current = useNotebook((s) => s.page);
   const mode = useSettings((s) => s.mode);
   const angle = useSettings((s) => s.angle);
   const answers = useSettings((s) => s.answers);
+  const steps = useSettings((s) => s.checkSteps);
   const [query, setQuery] = useState("");
-  const [index, setIndex] = useState(0);
-  const listRef = useRef<HTMLDivElement>(null);
-  const overlayRef = useFarewell<HTMLDivElement>();
-  const restoreFocus = useRef(document.activeElement as HTMLElement | null);
 
-  const items = useMemo<PaletteItem[]>(() => {
-    const pageItems: PaletteItem[] = pages
-      .filter((p) => p.id !== current?.id)
-      .map((p) => ({ id: `page:${p.id}`, icon: "page", label: p.title || "Untitled", hint: p.subtitle || "Page", run: () => void openPage(p.id) }));
+  /** What is on the pages, read once when this opens. */
+  const [contents, setContents] = useState<Awaited<ReturnType<typeof readPages>>>([]);
+  useEffect(() => {
+    const { pages, page } = useNotebook.getState();
+    let gone = false;
+    void readPages(pages, page).then(
+      (all) => !gone && setContents(all),
+      () => {}, // titles and commands can still be searched
+    );
+    return () => void (gone = true);
+  }, []);
+
+  const items = useMemo<PickerItem[]>(() => {
+    const words = fold(query).split(/\s+/).filter(Boolean);
+    const has = (text: string) => words.every((w) => text.includes(w));
+    const pageItems = pages
+      .filter((p) => p.id !== current?.id && has(headingOf(p)))
+      .map((p): PickerItem => ({ id: `page:${p.id}`, icon: "page", label: p.title || "Untitled", hint: [p.course, p.subtitle].filter(Boolean).join(" · ") || "Page", run: () => void openPage(p.id) }));
     const commands: PaletteItem[] = [
-      { id: "new", icon: "zoomIn", label: "New page", run: () => void createPage() },
+      { id: "new", icon: "zoomIn", label: "New page", hint: current?.course && `In ${current.course}`, run: () => void createPage() },
       { id: "sketch", icon: "graph", label: "New sketch", hint: shortcutText("block.sketch"), run: () => addSketch(null) },
       { id: "rename", icon: "pen", label: "Rename page", run: () => requestFocus("title") },
+      ...(current
+        ? [
+            { id: "course", icon: "course" as const, label: current.course ? "Move page to another course" : "Add page to a course", hint: current.course, run: () => openCourse({ file: current.id }) },
+            { id: "pin", icon: "pin" as const, label: current.pinned ? "Unpin page" : "Pin page", run: () => void filePages([current.id], { pinned: current.pinned ? undefined : true }) },
+          ]
+        : []),
       { id: "theme", icon: "theme", label: "Change theme, accent or background", run: openThemes },
       { id: "mode", icon: mode === "dark" ? "sun" : "moon", label: mode === "dark" ? "Switch to light mode" : "Switch to dark mode", run: toggleMode },
       { id: "bigger", icon: "textSize", label: "Bigger text", hint: shortcutText("app.textBigger"), run: () => stepTextSize(1) },
       { id: "smaller", icon: "textSize", label: "Smaller text", hint: shortcutText("app.textSmaller"), run: () => stepTextSize(-1) },
       { id: "angle", icon: "angle", label: angle === "deg" ? "Use radians" : "Use degrees", run: toggleAngle },
       { id: "answers", icon: "half", label: answers === "fraction" ? "Answer in decimals" : "Answer in fractions", run: toggleAnswers },
+      { id: "steps", icon: "check", label: steps ? "Stop checking steps" : "Check steps", run: toggleSteps },
       { id: "print", icon: "print", label: "Print or save as PDF", run: printPage },
       { id: "export", icon: "export", label: "Export page", run: () => void exportCurrent() },
       { id: "exportAll", icon: "export", label: "Export all pages (backup)", run: () => void exportEverything() },
@@ -71,82 +112,14 @@ function PaletteInner() {
         run: () => pickTheme(t.id, t.mode),
       })),
     ];
-    const all = [...pageItems, ...commands];
-    const q = query.trim().toLowerCase();
-    if (!q) return all.filter((i) => !i.searchOnly);
-    // The hint counts too: for a page, that is its subtitle.
-    return all.filter((i) => q.split(/\s+/).every((w) => `${i.label} ${i.hint ?? ""}`.toLowerCase().includes(w)));
-  }, [pages, current, mode, angle, answers, query]);
+    return [
+      ...pageItems,
+      ...commands.filter((c) => (words.length ? has(fold(`${c.label} ${c.hint ?? ""}`)) : !c.searchOnly)),
+      ...search(query, contents).map((hit) => hitItem(hit, query)),
+    ];
+  }, [pages, current, mode, angle, answers, steps, query, contents]);
 
-  const selected = Math.min(index, Math.max(0, items.length - 1));
-
-  useEffect(() => {
-    listRef.current?.querySelector(`[data-index="${selected}"]`)?.scrollIntoView({ block: "nearest" });
-  }, [selected]);
-
-  const close = (refocus = true) => {
-    closePalette();
-    if (refocus) restoreFocus.current?.focus?.();
-  };
-  const choose = (item: PaletteItem | undefined) => {
-    if (!item) return;
-    close(false);
-    item.run();
-  };
-
-  return (
-    <div ref={overlayRef} className="overlay" onMouseDown={() => close()}>
-      <div className="palette" role="dialog" aria-label="Command palette" onMouseDown={(e) => e.stopPropagation()}>
-        <div className="palette-head">
-          <Icon name="search" size={21} />
-          <input
-            autoFocus
-            className="palette-input"
-            placeholder="Search pages and commands"
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setIndex(0);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "ArrowDown") {
-                e.preventDefault();
-                setIndex((selected + 1) % Math.max(1, items.length));
-              } else if (e.key === "ArrowUp") {
-                e.preventDefault();
-                setIndex((selected - 1 + items.length) % Math.max(1, items.length));
-              } else if (e.key === "Enter") {
-                e.preventDefault();
-                choose(items[selected]);
-              } else if (e.key === "Escape") {
-                e.preventDefault();
-                close();
-              }
-            }}
-          />
-        </div>
-        <div className="palette-list" ref={listRef} role="listbox">
-          {items.length === 0 && <div className="palette-empty">No matches</div>}
-          {items.map((item, i) => (
-            <button
-              key={item.id}
-              type="button"
-              role="option"
-              aria-selected={i === selected}
-              data-index={i}
-              className="palette-item"
-              onMouseMove={() => setIndex(i)}
-              onClick={() => choose(item)}
-            >
-              <Icon name={item.icon} />
-              <span className="palette-label">{item.label}</span>
-              {item.hint && <span className="muted">{item.hint}</span>}
-            </button>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
+  return <Picker label="Command palette" placeholder="Search pages, what's on them, and commands" query={query} onQuery={setQuery} items={items} onClose={closePalette} />;
 }
 
 export function ShortcutSheet() {
@@ -198,7 +171,10 @@ function ShortcutSheetInner() {
             </section>
           ))}
         </div>
-        <p className="muted sheet-foot">MathLive's own typing shortcuts (like / for a fraction) work inside lines.</p>
+        <p className="muted sheet-foot">
+          In text, start a line with # for a heading, - for a list or 1. for a numbered one. Tab moves a point further in. In math, MathLive's own
+          typing shortcuts work, like / for a fraction.
+        </p>
       </div>
     </div>
   );

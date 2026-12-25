@@ -165,6 +165,29 @@ kbd {
   color: var(--danger);
 }
 
+.course-tag {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: var(--r1);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.course-tag:hover {
+  background: var(--tint);
+  color: var(--fg);
+}
+
+.course-tag > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .angle-tag {
   margin-left: auto;
   padding: 6px 16px;
@@ -217,6 +240,10 @@ kbd {
   visibility: hidden;
 }
 
+.sidebar-close {
+  display: none;
+}
+
 .brand {
   padding: 0 14px 26px;
   font: 500 26px/1.2 var(--serif);
@@ -266,7 +293,7 @@ kbd {
 
 .sidebar-label {
   margin: 0;
-  padding: 30px 14px 10px;
+  padding: 7px 14px;
   font-size: var(--text-xs);
   font-weight: 400;
   color: var(--muted);
@@ -275,11 +302,79 @@ kbd {
 .page-list {
   flex: 1;
   min-height: 60px;
+  margin-top: 18px;
   overflow-y: auto;
   scrollbar-width: thin;
+}
+
+.page-list > section {
   display: flex;
   flex-direction: column;
   gap: 3px;
+}
+
+.page-list > section + section {
+  margin-top: 6px;
+}
+
+.course {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding-right: 43px;
+  border-radius: var(--r2);
+}
+
+.course h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font: inherit;
+}
+
+.course-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 0 7px 10px;
+  border-radius: var(--r2);
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+.course-name:hover {
+  color: var(--fg);
+}
+
+.course-name > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.course-name .icon {
+  transition: rotate 0.4s var(--spring);
+}
+
+.course-name[aria-expanded="true"] .icon {
+  rotate: 90deg;
+}
+
+.course > .icon-btn {
+  opacity: 0;
+}
+
+.course:hover > .icon-btn,
+.course:focus-within > .icon-btn,
+.course:hover > .row-actions,
+.course:focus-within > .row-actions {
+  opacity: 1;
+}
+
+.course > .row-actions,
+.page-item > .row-actions {
+  right: 5px;
 }
 
 .page-item {
@@ -304,7 +399,9 @@ kbd {
 }
 
 /* The page list scrolls, so an outline outside a row would be cut off. */
-.page-link:focus-visible {
+.page-link:focus-visible,
+.course-name:focus-visible,
+.page-list .icon-btn:focus-visible {
   outline-offset: -2px;
 }
 
@@ -322,26 +419,23 @@ kbd {
 
 .page-time {
   flex: none;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--text-xs);
   color: var(--muted);
 }
 
-/* Takes the place of the date while you point at a page. */
-.page-delete {
-  position: absolute;
-  right: 5px;
-  top: 50%;
-  transform: translateY(-50%);
-  opacity: 0;
-}
-
-.page-item:hover .page-delete,
-.page-item:focus-within .page-delete {
+/* The menu takes the place of the date while you point at a page. */
+.page-item:hover > .row-actions,
+.page-item:focus-within > .row-actions {
   opacity: 1;
 }
 
 .page-item:hover .page-time,
-.page-item:focus-within .page-time {
+.page-item:focus-within .page-time,
+.page-item:has([aria-expanded="true"]) .page-time {
   visibility: hidden;
 }
 
@@ -481,6 +575,8 @@ button.setting:hover > span:first-child {
   outline: none;
   background: none;
   font-family: var(--serif);
+  resize: none;
+  overflow: hidden;
 }
 
 .title {
@@ -496,8 +592,7 @@ button.setting:hover > span:first-child {
 }
 
 .title::placeholder,
-.subtitle::placeholder,
-.text-input::placeholder {
+.subtitle::placeholder {
   color: var(--faint);
   opacity: 1;
 }
@@ -534,9 +629,38 @@ button.setting:hover > span:first-child {
   cursor: text;
 }
 
+/* What a line of math is measured against, so that a long one fits. */
+.block-math > .line {
+  container-type: inline-size;
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
 .line > kbd {
   pointer-events: none;
   font-size: 13px;
+}
+
+/* Beside a line that doesn't follow from the one above. */
+.doubt {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--gutter);
+  cursor: help;
+  animation: appear 0.3s ease-out;
+}
+
+.doubt::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--danger);
 }
 
 .line-field {
@@ -545,10 +669,29 @@ button.setting:hover > span:first-child {
   margin-left: -4px; /* MathLive's own inset, so math lines up with text */
 }
 
+/* --ems is how wide the math is in its own text size (see MathLine.tsx). */
+math-field,
+.line-still {
+  --fits: calc((100cqw - 4px) / var(--ems, 1));
+  font-size: clamp(var(--text-math) * 0.6, var(--fits), var(--text-math));
+}
+
+/* A line that has no field yet, laid out as MathLive does inside one. */
+.line-still {
+  display: flex;
+  align-items: center;
+  min-width: 40px;
+  padding: calc(var(--s1) + 4px) 4px;
+  overflow: hidden;
+}
+
+.line-still[data-empty] {
+  visibility: hidden;
+}
+
 math-field {
   display: block;
   min-width: 40px;
-  font-size: var(--text-math);
   background: transparent;
   color: var(--fg);
   border: 0;
@@ -566,6 +709,23 @@ math-field::part(virtual-keyboard-toggle) {
   display: none;
 }
 
+/* Fingers can't point without pressing. */
+@media (pointer: coarse) {
+  .page-item:not(.active) .row-actions {
+    display: none;
+  }
+
+  .page-item.active .row-actions,
+  .course .row-actions,
+  .course > .icon-btn {
+    opacity: 1;
+  }
+
+  .page-item.active .page-time {
+    visibility: hidden;
+  }
+}
+
 math-field::part(content) {
   padding: 0;
 }
@@ -573,7 +733,6 @@ math-field::part(content) {
 .ghost {
   font-size: var(--text-math);
   color: var(--strong);
-  pointer-events: none;
   white-space: nowrap;
   margin-left: calc(-1 * var(--s2));
   animation: appear 0.25s ease-out;
@@ -606,12 +765,21 @@ math-field::part(content) {
 }
 
 .text-input {
+  position: relative;
   flex: 1;
-  resize: none;
-  border: 0;
+  min-width: 0;
   outline: none;
-  padding: 0;
-  overflow: hidden;
+  /* Math can be too wide for a phone even when small. The room above and below
+     is for tall math, which would be cut off otherwise. */
+  overflow: auto hidden;
+  scrollbar-width: thin;
+  margin-block: -8px;
+  padding-block: 8px;
+  background-origin: content-box !important;
+  background-clip: content-box !important;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  caret-color: var(--strong);
   font-size: calc(15px * var(--text-scale));
   line-height: var(--row);
   background: repeating-linear-gradient(
@@ -619,6 +787,71 @@ math-field::part(content) {
     var(--grid) calc(var(--row) - 2px) calc(var(--row) - 1px),
     transparent calc(var(--row) - 1px) var(--row)
   );
+}
+
+.text-input[data-empty]::before {
+  content: attr(data-placeholder);
+  position: absolute;
+  pointer-events: none;
+  color: var(--faint);
+}
+
+.text-line {
+  position: relative;
+  min-height: var(--row);
+}
+
+.text-line[data-kind="h1"] {
+  font: 500 calc(20px * var(--text-scale)) / var(--row) var(--serif);
+}
+
+.text-line[data-kind="h2"] {
+  font-weight: 600;
+}
+
+.text-line:is([data-kind="ul"], [data-kind="ol"]) {
+  padding-left: calc((var(--indent, 0) + 1) * 1.7em);
+}
+
+.text-line:is([data-kind="ul"], [data-kind="ol"])::before {
+  content: "•";
+  display: inline-block;
+  width: 1.3em;
+  margin: 0 0.4em 0 -1.7em;
+  text-align: right;
+  color: var(--muted);
+}
+
+.text-line[data-kind="ol"]::before {
+  content: attr(data-marker);
+}
+
+/* Math among the words. Its margins come from textEditor.ts. */
+.text-math {
+  display: inline-block;
+  padding: 0 2px;
+  border-radius: 5px;
+  font-size: 1.14em;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: text;
+  transition: background-color 0.2s ease-out;
+}
+
+.text-math:hover,
+.text-math.open {
+  background: var(--soft);
+}
+
+.text-math math-field {
+  display: inline-block;
+  min-width: 0;
+  padding: 0;
+  font-size: inherit;
+}
+
+.text-probe {
+  display: inline-block;
 }
 
 .divider {
@@ -1639,6 +1872,23 @@ math-field::part(content) {
 .palette-label {
   flex: none;
   max-width: 66%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.palette-label mark {
+  border-radius: 3px;
+  background: var(--soft);
+  color: var(--strong);
+}
+
+/* Room for what sticks out of the line, like tall fractions. */
+.hit-math {
+  display: block;
+  padding: 3px 0;
+  overflow: hidden;
+  font-size: 17px;
 }
 
 .palette-item[aria-selected="true"] {
@@ -1997,6 +2247,33 @@ math-field::part(content) {
     box-shadow: var(--shadow);
   }
 
+  .sidebar-closed .sidebar {
+    box-shadow: none;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-right: 0;
+  }
+
+  .sidebar-close {
+    display: inline-grid;
+  }
+
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 29;
+    background: rgb(0 0 0 / 0.2);
+    animation: appear 0.25s ease-out;
+  }
+
+  .backdrop:active:not(:disabled) {
+    scale: none;
+  }
+
   .page {
     padding: var(--s1) 18px 150px;
   }
@@ -2033,8 +2310,8 @@ math-field::part(content) {
     height: 44px;
   }
 
-  .sidebar-label {
-    padding-top: 18px;
+  .page-list {
+    margin-top: 10px;
   }
 
   .setting {
@@ -2086,12 +2363,14 @@ math-field::part(content) {
   }
 
   .sidebar,
+  .backdrop,
   .topbar,
   .add-bar,
   .overlay,
   .toasts,
   .row-actions,
   .ghost,
+  .doubt,
   .line > kbd,
   .sketch-open-hint,
   .sketch-rail,
@@ -2118,12 +2397,32 @@ math-field::part(content) {
     box-shadow: none !important;
   }
 
-  .block-text:has(.text-input:placeholder-shown) {
+  .block-text:has(.text-input[data-empty]) {
     display: none;
+  }
+
+  .text-input {
+    overflow: visible;
+  }
+
+  .text-line {
+    break-inside: avoid;
+  }
+
+  /* On paper nothing can be scrolled, so a line gets as small as it has to. */
+  math-field,
+  .line-still {
+    font-size: min(var(--fits), var(--text-math));
   }
 
   .block-text > .line {
     border-color: var(--line) !important;
+  }
+
+  /* Paper is another width than the screen, so these take another height. */
+  .page textarea {
+    field-sizing: content;
+    height: auto !important;
   }
 
   .page :placeholder-shown,

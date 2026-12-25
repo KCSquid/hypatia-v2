@@ -7,10 +7,14 @@ export interface Toast {
   action?: { label: string; run: () => void };
 }
 
+/** What the course box is open for. */
+export type CourseTask = { file: string } | { rename: string };
+
 interface UI {
   palette: boolean;
   shortcuts: boolean;
   themes: boolean;
+  course: CourseTask | null;
   toasts: Toast[];
 }
 
@@ -18,16 +22,17 @@ export const useUI = create<UI>(() => ({
   palette: false,
   shortcuts: false,
   themes: false,
+  course: null,
   toasts: [],
 }));
 
 let toastSeq = 0;
 
-export function toast(message: string, opts: Partial<Omit<Toast, "id" | "message">> = {}): void {
+export function toast(message: string, opts: Partial<Omit<Toast, "id" | "message">> & { seconds?: number } = {}): void {
   const id = ++toastSeq;
   const t: Toast = { id, message, kind: opts.kind ?? "info", action: opts.action };
   useUI.setState((s) => ({ toasts: [...s.toasts.slice(-2), t] }));
-  setTimeout(() => dismissToast(id), opts.kind === "error" ? 10000 : 6000);
+  setTimeout(() => dismissToast(id), (opts.seconds ?? (opts.kind === "error" ? 10 : 6)) * 1000);
 }
 
 export function dismissToast(id: number): void {
@@ -35,7 +40,8 @@ export function dismissToast(id: number): void {
 }
 
 /** One dialog at a time. */
-const CLOSED = { palette: false, shortcuts: false, themes: false };
+const CLOSED = { palette: false, shortcuts: false, themes: false, course: null };
+export const isDialogOpen = (s: UI): boolean => s.palette || s.shortcuts || s.themes || s.course !== null;
 
 export const openPalette = () => useUI.setState({ ...CLOSED, palette: true });
 export const closePalette = () => useUI.setState({ palette: false });
@@ -43,4 +49,6 @@ export const togglePalette = () => useUI.setState((s) => ({ ...CLOSED, palette: 
 export const toggleShortcuts = () => useUI.setState((s) => ({ ...CLOSED, shortcuts: !s.shortcuts }));
 export const closeShortcuts = () => useUI.setState({ shortcuts: false });
 export const openThemes = () => useUI.setState({ ...CLOSED, themes: true });
+export const openCourse = (course: CourseTask) => useUI.setState({ ...CLOSED, course });
+export const closeCourse = () => useUI.setState({ course: null });
 export const closeThemes = () => useUI.setState({ themes: false });

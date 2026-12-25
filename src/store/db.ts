@@ -12,15 +12,16 @@ class HypatiaDB extends Dexie {
 
 export const db = new HypatiaDB();
 
-/** Loads every stored page, skipping (and reporting) any that fail validation. */
-export async function loadAllPages(): Promise<{ pages: Page[]; skipped: number }> {
+/** Loads every stored page. Any that fail validation are returned apart, as
+ *  they are stored. */
+export async function loadAllPages(): Promise<{ pages: Page[]; unreadable: unknown[] }> {
   const rows = await db.pages.toArray();
   const pages: Page[] = [];
-  let skipped = 0;
+  const unreadable: unknown[] = [];
   for (const row of rows) {
     const parsed = pageSchema.safeParse(row);
     if (parsed.success) pages.push(parsed.data);
-    else skipped++;
+    else unreadable.push(row);
   }
-  return { pages, skipped };
+  return { pages, unreadable };
 }

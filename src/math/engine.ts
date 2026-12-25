@@ -48,6 +48,10 @@ export function cleanLatex(latex: string): string {
     .replace(/[_^]\{\}/g, "")
     .replace(/\\placeholder(\[[^\]]*\])?\{\}/g, "")
     .replace(/\\(displaystyle|,|;|!|quad|qquad)/g, " ")
+    // The engine takes 2.5(3) as a decimal that repeats, 2.5333…
+    .replace(/(\d*\.\d+)\s*(?=(\\left\s*)?\()/g, "$1\\cdot ")
+    // The engine takes \log_28 as a logarithm with base 28.
+    .replace(/(\\log\s*_)\s*(\d)/g, "$1{$2}")
     .trim();
 }
 
@@ -82,34 +86,116 @@ export function rawJson(latex: string): MathJson {
   return ce.parse(latex, { form: "raw" }).json as MathJson;
 }
 
-/** Formats a JS number for display: at most 10 significant digits, no
- *  exponent notation in LaTeX. */
+/** Formats a JS number for display: 10 significant digits, or as many as it
+ *  takes to reach the decimal point. A number too big for that is written with
+ *  a power of ten, so that rounded digits never pass for exact ones. */
 function formatNumber(x: number): string {
   if (Object.is(x, -0)) x = 0;
-  const rounded = Number(x.toPrecision(10));
-  const s = String(rounded);
+  const size = Math.abs(x);
+  const s =
+    size >= 1e14
+      ? x.toExponential(9).replace(/\.?0+e/, "e")
+      : String(Number(x.toPrecision(size >= 1e10 ? 15 : 10)));
   const m = /^(-?[\d.]+)e([+-]\d+)$/.exec(s);
   if (!m) return s;
-  return `${m[1]}\\times10^{${Number(m[2])}}`;
+  const power = `10^{${Number(m[2])}}`;
+  return m[1] === "1" ? power : `${m[1]}\\times${power}`;
+}
+
+/** All the digits of a whole number, if the engine is sure of them (it works
+ *  with 21). */
+function wholeNumber(exact: Expr, value: number): string | null {
+  if (Math.abs(value) >= 1e20 || !Number.isInteger(value)) return null;
+  if (Math.abs(value) < 1e15) return String(value);
+  const { json } = exact;
+  // A plain number is one that JS can hold exactly.
+  if (typeof json === "number") return String(BigInt(json));
+  const digits = typeof json === "object" && json !== null && "num" in json ? String(json.num) : "";
+  return /^-?\d+$/.test(digits) ? digits : null;
 }
 
 const NON_VALUE_OPS = new Set(["Delimiter", "Sequence", "Tuple", "List", "Pair", "Triple"]);
-const FUNCTION_RE = /\\(sin|cos|tan|sec|csc|cot|arcsin|arccos|arctan|sinh|cosh|tanh|log|ln|exp|sqrt|pi)\b|\\exponentialE/;
-const TRIG_RE = /\\(sin|cos|tan|sec|csc|cot)\b/;
+const FUNCTION_RE = /\\(sin|cos|tan|sec|csc|cot|arcsin|arccos|arctan|sinh|cosh|tanh|log|ln|exp|sqrt|pi)(?![A-Za-z])|\\exponentialE/;
+const TRIG_RE = /\\(sin|cos|tan|sec|csc|cot)(?![A-Za-z])/;
+
+/** Units and other words among the numbers: "5 m + 3 cm" isn't 8. A label in
+ *  front ("area = ") changes nothing. */
+const hasWords = (latex: string): boolean =>
+  /\\text\{[^}]*[^}\s][^}]*\}/.test(latex.replace(/^(\s|\\text\{[^}]*\})+/, ""));
+
+/** n choose r, or the number of ways to arrange r out of n; as digits. */
+function count(n: number, r: number, ordered: boolean): string | null {
+  if (n > 1000) return null;
+  let out = 1n;
+  for (let i = 0n; i < BigInt(r); i++) {
+    out *= BigInt(n) - i;
+    if (!ordered) out /= i + 1n;
+  }
+  return out < 10n ** 20n ? String(out) : null;
+}
+
+/** Rewrites what people write and the engine doesn't read: 1,000 and
+ *  \binom{5}{2}, 5C2, ₅P₂. */
+export function readable(latex: string): string {
+  let depth = 0;
+  const src = latex
+    .replace(/\{,\}/g, ",\u200b") // MathLive's own way to write a separator
+    // Between brackets a comma can also be what separates two numbers.
+    .replace(/[([{]|[)\]}]|(?<![\d.,])\d{1,3}(,\u200b?\d{3})+(?![\d.]*,|\d)/g, (m) => {
+      if (m.length === 1) depth += /[([{]/.test(m) ? 1 : -1;
+      else if (depth === 0 || m.includes("\u200b")) return m.replace(/[,\u200b]/g, "");
+      return m;
+    })
+    .replace(/,\u200b/g, "{,}");
+  const counted = (whole: string, n: string, r: string, ordered: boolean) => {
+    const value = count(Number(n), Number(r), ordered);
+    return value === null ? whole : `(${value})`;
+  };
+  const num = "(?:\\{(\\d{1,4})\\}|(\\d))";
+  return src
+    .replace(/\\[dt]?binom(?:\{(\d{1,4})\}|(\d))(?:\{(\d{1,4})\}|(\d))/g, (m, a, b, c, d) => counted(m, a ?? b, c ?? d, false))
+    .replace(new RegExp(`(?:\\{\\})?[_^]${num}([CP])_${num}`, "g"), (m, a, b, kind, c, d) => counted(m, a ?? b, c ?? d, kind === "P"))
+    .replace(/(?<![\d.])(\d{1,4})([CP])(\d{1,4})(?![\d.])/g, (m, n, kind, r) => counted(m, n, r, kind === "P"));
+}
+
+/** A sum or product is worked out only between whole numbers, and not too many
+ *  of them. */
+const MAX_TERMS = 1000;
 
 /**
  * True if a pocket calculator could take this input: numbers, constants and
- * functions, but no variables. Checked on the expression as typed, so `x-x`
- * or `\int_0^1 x\,dx` don't slip through because the variable cancels.
+ * functions, but no variables, except the one a finite sum counts with.
+ * Checked on the expression as typed, so `x-x` or `\int_0^1 x\,dx` don't slip
+ * through because the variable cancels.
  */
-function isCalculatorInput(src: string): boolean {
-  const walk = (json: MathJson): boolean => {
+function isCalculatorInput(json: MathJson): boolean {
+  const walk = (json: MathJson, counters: string[]): boolean => {
     // Constants and function names are capitalised words ("Pi", "Sin").
-    if (typeof json === "string") return json === "e" || /^[A-Z][A-Za-z]+$/.test(json);
-    if (Array.isArray(json)) return json.slice(1).every(walk);
-    return true;
+    if (typeof json === "string") return json === "e" || counters.includes(json) || /^[A-Z][A-Za-z]+$/.test(json);
+    if (!Array.isArray(json)) return true;
+    if (json[0] === "Sum" || json[0] === "Product") {
+      const [, body, range, ...more] = json;
+      if (more.length || !Array.isArray(range) || range.length !== 4) return false;
+      const [, counter, from, to] = range;
+      if (typeof counter !== "string" || !Number.isInteger(from) || !Number.isInteger(to)) return false;
+      if ((to as number) - (from as number) >= MAX_TERMS) return false;
+      return walk(body, [...counters, counter]);
+    }
+    return json.slice(1).every((j) => walk(j as MathJson, counters));
   };
-  return walk(rawJson(src));
+  return walk(json, []);
+}
+
+/** The engine has no real value for ∛−8. An odd root of a negative number is
+ *  minus the root of the positive one. */
+function oddRoots(json: MathJson): MathJson {
+  if (!Array.isArray(json)) return json;
+  const [op, ...args] = json;
+  const out = [op, ...args.map((a) => oddRoots(a as MathJson))] as [string, ...MathJson[]];
+  const degree = out[2];
+  if (op !== "Root" || typeof degree !== "number" || degree % 2 !== 1) return out;
+  const { re } = ce.box(out[1] as never).N();
+  return re < 0 ? ["Negate", ["Root", ["Negate", out[1]], degree]] : out;
 }
 
 /** True for sums of plain roots, like the exact value of sin 15°. Roots inside
@@ -151,14 +237,16 @@ function exactAnswer(src: string, exact: Expr, value: number): string | null {
  * already shows it. With decimals, there is only the decimal.
  */
 function answers(latex: string): string[] {
-  const src = cleanLatex(latex);
+  if (hasWords(latex)) return [];
+  const src = readable(cleanLatex(latex));
   if (!src) return [];
-  const expr = ce.parse(src);
+  const raw = rawJson(src);
+  const expr = src.includes("\\sqrt[") ? ce.box(oddRoots(raw) as never) : ce.parse(src);
   if (!expr || hasErrors(expr)) return [];
 
   // Lists and tuples ("LS=RS,QED") are prose, not something to evaluate.
   if (NON_VALUE_OPS.has(expr.operator)) return [];
-  if (!isCalculatorInput(src)) return [];
+  if (!isCalculatorInput(raw)) return [];
 
   const exact = expr.evaluate();
   if (hasErrors(exact)) return [];
@@ -169,7 +257,7 @@ function answers(latex: string): string[] {
   if (!Number.isFinite(re) || !Number.isFinite(im)) return [];
   if (im !== 0) return [toLatex(numeric)];
 
-  const decimal = Number.isInteger(re) && Math.abs(re) < 1e15 ? String(re) : formatNumber(re);
+  const decimal = wholeNumber(exact, re) ?? formatNumber(re);
   const form = answerForm === "fraction" ? exactAnswer(src, exact, re) : null;
   return form ? [form, decimal] : [decimal];
 }
@@ -186,7 +274,7 @@ export function suggestCompletion(latex: string): string | null {
   const segment = [...parts].reverse().find((p) => cleanLatex(p) !== "");
   if (!segment) return null;
   try {
-    const typed = normalize(cleanLatex(segment));
+    const typed = normalize(readable(cleanLatex(segment)));
     return answers(segment).find((a) => normalize(a) !== typed) ?? null;
   } catch {
     return null;

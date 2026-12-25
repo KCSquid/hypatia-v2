@@ -143,7 +143,7 @@ function isObject(x: unknown): x is Record<string, unknown> {
 }
 
 /**
- * Turns any supported Hypatia export (v0, v1, a v2 to v4 page or backup, or a
+ * Turns any supported Hypatia export (v0, v1, a v2 to v5 page or backup, or a
  * JSON array of any of those) into a list of current pages.
  *
  * v2 and later pages keep their ids; pages from older formats get fresh UUIDs for the

@@ -46,6 +46,13 @@ export function findLine(blocks: Block[], lineId: string): { block: MathBlock; i
   return null;
 }
 
+/** The nearest line above this one with something on it, in any block. */
+export function mathAbove(blocks: Block[], lineId: string): string | null {
+  const lines = blocks.flatMap((b) => (b.kind === "math" ? b.lines : []));
+  const above = lines.slice(0, Math.max(0, lines.findIndex((l) => l.id === lineId)));
+  return above.reverse().find((l) => l.latex.trim())?.latex ?? null;
+}
+
 const mapBlock = (blocks: Block[], id: string, fn: (b: Block) => Block): Block[] =>
   blocks.map((b) => (b.id === id ? fn(b) : b));
 

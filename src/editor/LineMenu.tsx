@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { startDivision } from "../commands";
 import { shortcutText, type CommandId } from "../keymap";
-import { addSketch, deleteBlock, deleteLine, moveBlock, moveLine } from "../store/notebook";
+import { addSketch, copyLineDown, deleteBlock, deleteLine, moveBlock, moveLine } from "../store/notebook";
 import { farewell } from "../motion";
 import { getEditor } from "./focus";
 import { Icon, type IconName } from "./Icon";
@@ -10,6 +10,8 @@ export interface MenuItem {
   label: string;
   icon: IconName;
   command?: CommandId;
+  /** Shown where a shortcut would be: what to type for the same thing. */
+  hint?: string;
   run: () => void;
   danger?: boolean;
 }
@@ -24,12 +26,19 @@ export function ActionMenu({
 }: {
   items: (MenuItem | "sep")[];
   label: string;
-  /** Editor to give focus back to after an action that doesn't move focus. */
-  focusId: string;
+  /** Editor to give focus back to after an action that doesn't move focus.
+   *  Without one, as in the sidebar, the button itself takes the focus. */
+  focusId?: string;
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const giveBack = () => {
+    const editor = focusId && getEditor(focusId);
+    if (editor) editor.focus(editor.caret?.() ?? "end");
+    else if (focusId) return;
+    else rootRef.current?.querySelector("button")?.focus();
+  };
 
   useLayoutEffect(() => {
     const menu = menuRef.current;
@@ -70,8 +79,9 @@ export function ActionMenu({
       buttons[(i + d + buttons.length) % buttons.length]?.focus();
     } else if (e.key === "Escape") {
       e.preventDefault();
+      e.stopPropagation();
       setOpen(false);
-      getEditor(focusId)?.focus("end");
+      giveBack();
     }
   };
 
@@ -83,7 +93,7 @@ export function ActionMenu({
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
-        tabIndex={-1}
+        tabIndex={focusId ? -1 : undefined}
         onClick={() => setOpen((o) => !o)}
       >
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
@@ -105,13 +115,13 @@ export function ActionMenu({
                 className={item.danger ? "danger" : undefined}
                 onClick={() => {
                   setOpen(false);
-                  getEditor(focusId)?.focus("end");
+                  giveBack();
                   item.run();
                 }}
               >
                 <Icon name={item.icon} />
                 <span>{item.label}</span>
-                {item.command && <kbd>{shortcutText(item.command)}</kbd>}
+                {(item.command || item.hint) && <kbd>{item.hint ?? shortcutText(item.command!)}</kbd>}
               </button>
             ),
           )}
@@ -127,6 +137,8 @@ export function LineMenu({ blockId, lineId }: { blockId: string; lineId: string 
       label="Line actions"
       focusId={lineId}
       items={[
+        { label: "Copy line down", icon: "copy", command: "line.copyDown", run: () => copyLineDown(blockId, lineId) },
+        "sep",
         { label: "Synthetic division", icon: "synthetic", command: "line.synthetic", run: () => startDivision("synthetic", blockId, lineId) },
         { label: "Long division", icon: "longDivision", command: "line.longDivision", run: () => startDivision("long", blockId, lineId) },
         { label: "Sketch", icon: "graph", command: "block.sketch", run: () => addSketch({ kind: "line", blockId, lineId }) },
@@ -143,17 +155,38 @@ export function LineMenu({ blockId, lineId }: { blockId: string; lineId: string 
   );
 }
 
+const blockItems = (blockId: string): (MenuItem | "sep")[] => [
+  { label: "Move up", icon: "blockUp", command: "item.moveUp", run: () => moveBlock(blockId, -1, blockId) },
+  { label: "Move down", icon: "blockDown", command: "item.moveDown", run: () => moveBlock(blockId, 1, blockId) },
+  "sep",
+  { label: "Delete", icon: "clear", command: "block.delete", run: () => deleteBlock(blockId, blockId), danger: true },
+];
+
+export function TextMenu({ blockId }: { blockId: string }) {
+  const make = (kind: "h1" | "h2" | "ul" | "ol") => () => getEditor(blockId)?.toggle?.(kind);
+  return (
+    <ActionMenu
+      label="Text actions"
+      focusId={blockId}
+      items={[
+        { label: "Math", icon: "math", command: "text.math", run: () => getEditor(blockId)?.math?.() },
+        { label: "Heading", icon: "label", hint: "#", run: make("h1") },
+        { label: "Small heading", icon: "label", hint: "##", run: make("h2") },
+        { label: "List", icon: "list", hint: "-", run: make("ul") },
+        { label: "Numbered list", icon: "numbers", hint: "1.", run: make("ol") },
+        "sep",
+        ...blockItems(blockId),
+      ]}
+    />
+  );
+}
+
 export function BlockMenu({ blockId }: { blockId: string }) {
   return (
     <ActionMenu
       label="Block actions"
       focusId={blockId}
-      items={[
-        { label: "Move up", icon: "blockUp", command: "item.moveUp", run: () => moveBlock(blockId, -1, blockId) },
-        { label: "Move down", icon: "blockDown", command: "item.moveDown", run: () => moveBlock(blockId, 1, blockId) },
-        "sep",
-        { label: "Delete", icon: "clear", command: "block.delete", run: () => deleteBlock(blockId, blockId), danger: true },
-      ]}
+      items={blockItems(blockId)}
     />
   );
 }
