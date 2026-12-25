@@ -16,6 +16,8 @@ export interface Settings {
   angle: AngleUnit;
   /** How the calculator answers after "=". */
   answers: AnswerForm;
+  /** As last written on a page, for the next one. */
+  name: string;
   /** Marks lines that don't follow from the one above. */
   checkSteps: boolean;
   sidebarOpen: boolean;
@@ -54,6 +56,7 @@ export function readSettings(raw: string | null, systemDark: boolean): Settings 
     textSize: TEXT_SIZES.includes(saved.textSize as number) ? saved.textSize! : 100,
     angle: saved.angle === "rad" ? "rad" : "deg",
     answers: saved.answers === "decimal" ? "decimal" : "fraction",
+    name: typeof saved.name === "string" ? saved.name : "",
     checkSteps: saved.checkSteps !== false,
     sidebarOpen: typeof saved.sidebarOpen === "boolean" ? saved.sidebarOpen : true,
     foldedCourses: Array.isArray(saved.foldedCourses) ? saved.foldedCourses.filter((c) => typeof c === "string") : [],
@@ -143,6 +146,7 @@ export const toggleAngle = () =>
   useSettings.setState((s) => ({ angle: s.angle === "deg" ? "rad" : "deg" }));
 export const toggleAnswers = () =>
   useSettings.setState((s) => ({ answers: s.answers === "fraction" ? "decimal" : "fraction" }));
+export const rememberName = (name: string) => useSettings.setState({ name });
 export const toggleSteps = () => useSettings.setState((s) => ({ checkSteps: !s.checkSteps }));
 export const toggleCourse = (course: string) =>
   useSettings.setState(({ foldedCourses: all }) => ({

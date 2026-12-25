@@ -13,8 +13,9 @@ export const isMac =
 
 /** Where a binding applies. "line" = a math line, "text" = a text block,
  *  "divider" = a focused divider, "division" = a cell of a division table,
- *  "sketch" = a sketch, "block" = any of those, "global" = anywhere. */
-export type Scope = "global" | "block" | "line" | "text" | "divider" | "division" | "sketch";
+ *  "sketch" = a sketch, "picture" = a picture, "block" = any of those,
+ *  "practice" = anywhere while work is covered, "global" = anywhere. */
+export type Scope = "global" | "block" | "line" | "text" | "divider" | "division" | "sketch" | "picture" | "practice";
 
 export type CommandId =
   | "line.new"
@@ -37,6 +38,11 @@ export type CommandId =
   | "block.newText"
   | "block.divider"
   | "block.sketch"
+  | "block.picture"
+  | "picture.view"
+  | "picture.bigger"
+  | "picture.smaller"
+  | "picture.done"
   | "sketch.pen"
   | "sketch.line"
   | "sketch.dashed"
@@ -54,6 +60,8 @@ export type CommandId =
   | "sketch.full"
   | "sketch.exitFull"
   | "sketch.done"
+  | "practice.next"
+  | "practice.done"
   | "block.delete"
   | "edit.undo"
   | "edit.redo"
@@ -67,7 +75,7 @@ export interface Binding {
   command: CommandId;
   keys: string[];
   scope: Scope;
-  group: "Writing" | "Moving around" | "Math" | "Division tables" | "Sketches" | "App";
+  group: "Writing" | "Moving around" | "Math" | "Division tables" | "Sketches" | "Pictures" | "Practice" | "App";
   label: string;
   /** Handled inside the math field (e.g. via MathLive's move-out event)
    *  rather than by the global dispatcher; listed for the shortcut sheet. */
@@ -85,7 +93,7 @@ export const KEYMAP: Binding[] = [
   { command: "block.divider", keys: ["Mod+Shift+Minus"], scope: "global", group: "Writing", label: "Insert divider" },
   // Before line.deleteIfEmpty: Backspace steps back through blank cells first.
   { command: "cell.back", keys: ["Backspace"], scope: "division", group: "Division tables", label: "In a blank cell: previous cell" },
-  { command: "line.deleteIfEmpty", keys: ["Backspace"], scope: "block", group: "Writing", label: "Delete an empty line, text block, divider, table or sketch" },
+  { command: "line.deleteIfEmpty", keys: ["Backspace"], scope: "block", group: "Writing", label: "Delete an empty line, text block, divider, table or sketch, or a picture" },
   { command: "block.delete", keys: ["Mod+Shift+Backspace"], scope: "block", group: "Writing", label: "Delete block" },
   { command: "edit.undo", keys: ["Mod+Z"], scope: "global", group: "Writing", label: "Undo" },
   { command: "edit.redo", keys: ["Mod+Shift+Z", "Mod+Y"], scope: "global", group: "Writing", label: "Redo" },
@@ -124,6 +132,17 @@ export const KEYMAP: Binding[] = [
   { command: "sketch.full", keys: ["F"], scope: "sketch", group: "Sketches", label: "Open the graph full screen to draw, and back" },
   { command: "sketch.exitFull", keys: ["Escape"], scope: "sketch", group: "Sketches", label: "Leave full screen" },
   { command: "sketch.done", keys: ["Enter"], scope: "sketch", group: "Sketches", label: "Finish typing, or move on to the line below" },
+
+  // Pictures
+  { command: "block.picture", keys: ["Mod+Shift+U"], scope: "global", group: "Pictures", label: "Add a picture below (or paste one, or drop it on the page)" },
+  { command: "picture.view", keys: ["Space"], scope: "picture", group: "Pictures", label: "View it larger (or double-click it)" },
+  { command: "picture.bigger", keys: ["="], scope: "picture", group: "Pictures", label: "Bigger (or drag its corner)" },
+  { command: "picture.smaller", keys: ["Minus"], scope: "picture", group: "Pictures", label: "Smaller" },
+  { command: "picture.done", keys: ["Enter"], scope: "picture", group: "Pictures", label: "Move on to the line below" },
+
+  // Practice
+  { command: "practice.next", keys: ["Space"], scope: "practice", group: "Practice", label: "While the work is covered: show the next step (or click a covered line)" },
+  { command: "practice.done", keys: ["Escape"], scope: "practice", group: "Practice", label: "Show the work again and go back to writing" },
 
   // App
   { command: "app.palette", keys: ["Mod+K"], scope: "global", group: "App", label: "Command palette: pages, settings, export, import" },

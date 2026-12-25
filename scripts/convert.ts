@@ -4,12 +4,12 @@
  *   pnpm convert <in.json> [out.json]
  *
  * Without out.json the result is written next to the input as
- * <name>.v4.json. A file holding several pages is written as a backup
+ * <name>.v6.json. A file holding several pages is written as a backup
  * ({ pages: [...] }); a single page as { page: {...} }.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join, resolve } from "node:path";
-import { MigrationError, exportAll, exportPage, migrate } from "../src/format/migrate";
+import { MigrationError, exportAll, exportPage, migrate, picturesIn } from "../src/format/migrate";
 import { FORMAT_VERSION } from "../src/format/schema";
 
 function main(argv: string[]): number {
@@ -33,7 +33,8 @@ function main(argv: string[]): number {
 
   try {
     const pages = migrate(json);
-    const file = pages.length === 1 ? exportPage(pages[0]) : exportAll(pages);
+    const pictures = picturesIn(json);
+    const file = pages.length === 1 ? exportPage(pages[0], pictures) : exportAll(pages, pictures);
     writeFileSync(outPath, JSON.stringify(file, null, 2) + "\n", "utf8");
     for (const p of pages) {
       const lines = p.blocks.reduce((n, b) => n + (b.kind === "math" ? b.lines.length : 0), 0);

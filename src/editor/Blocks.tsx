@@ -6,6 +6,7 @@ import { DivisionTable } from "./DivisionTable";
 import { registerEditor } from "./focus";
 import { BlockMenu, TextMenu } from "./LineMenu";
 import { MathLine } from "./MathLine";
+import { Picture } from "./Picture";
 import { Sketch } from "./Sketch";
 import { useSteps } from "./steps";
 import { createTextEditor } from "./textEditor";
@@ -13,7 +14,7 @@ import { createTextEditor } from "./textEditor";
 const MathBlockView = memo(function MathBlockView({ block }: { block: MathBlockT }) {
   const markOf = useSteps(block.lines);
   return (
-    <div className="block block-math">
+    <div className="block block-math" data-new-page={block.newPage}>
       {block.lines.map((line) => (
         <MathLine
           key={line.id}
@@ -48,7 +49,7 @@ const TextBlockView = memo(function TextBlockView({ block }: { block: TextBlockT
   }, [blockId]);
 
   return (
-    <div className="block block-text">
+    <div className="block block-text" data-new-page={block.newPage}>
       <div className="line">
         <div
           ref={ref}
@@ -67,14 +68,14 @@ const TextBlockView = memo(function TextBlockView({ block }: { block: TextBlockT
   );
 });
 
-const DividerView = memo(function DividerView({ blockId }: { blockId: string }) {
+const DividerView = memo(function DividerView({ blockId, newPage }: { blockId: string; newPage?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = ref.current!;
     return registerEditor(blockId, { focus: () => el.focus(), isEmpty: () => true });
   }, [blockId]);
   return (
-    <div className="block block-divider">
+    <div className="block block-divider" data-new-page={newPage}>
       <div className="line">
         <div
           ref={ref}
@@ -97,10 +98,12 @@ export function BlockView({ block }: { block: Block }) {
     case "text":
       return <TextBlockView block={block} />;
     case "divider":
-      return <DividerView blockId={block.id} />;
+      return <DividerView blockId={block.id} newPage={block.newPage} />;
     case "division":
       return <DivisionTable block={block} />;
     case "sketch":
       return <Sketch block={block} />;
+    case "picture":
+      return <Picture block={block} />;
   }
 }

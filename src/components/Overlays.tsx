@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "../editor/Icon";
 import { exportCurrent, exportEverything, pickAndImport, printPage } from "../files";
+import { saveAsWord } from "../handIn";
 import { KEYMAP, keyLabels, shortcutText, type Binding } from "../keymap";
 import { convertLatexToMarkup } from "mathlive";
 import { useFarewell } from "../motion";
+import { practiceCopy, startPractice, stopPractice } from "../practice";
 import { excerpt, fold, headingOf, readPages, search, type Hit } from "../search";
-import { addSketch, createPage, deletePage, filePages, openPage, openPageAt, redo, undo, useNotebook } from "../store/notebook";
+import { addSketch, createPage, deletePage, filePages, openPage, openPageAt, redo, toggleHeader, undo, useNotebook } from "../store/notebook";
 import { pickTheme, stepTextSize, toggleAngle, toggleAnswers, toggleMode, toggleSteps, useSettings } from "../store/settings";
 import { toggleSidebar } from "../store/sidebar";
 import { closePalette, closeShortcuts, dismissToast, openCourse, openThemes, toggleShortcuts, useUI, type Toast } from "../store/ui";
@@ -44,7 +46,10 @@ function hitItem(hit: Hit, query: string): PickerItem {
         </>
       ),
     hint: hit.page.title || "Untitled",
-    run: () => void openPageAt(hit.page.id, hit.id),
+    run: () => {
+      stopPractice(); // it may be covered
+      void openPageAt(hit.page.id, hit.id);
+    },
   };
 }
 
@@ -92,6 +97,10 @@ function PaletteInner() {
       { id: "angle", icon: "angle", label: angle === "deg" ? "Use radians" : "Use degrees", run: toggleAngle },
       { id: "answers", icon: "half", label: answers === "fraction" ? "Answer in decimals" : "Answer in fractions", run: toggleAnswers },
       { id: "steps", icon: "check", label: steps ? "Stop checking steps" : "Check steps", run: toggleSteps },
+      { id: "cover", icon: "hide", label: "Practice: cover the work", run: startPractice },
+      { id: "practice", icon: "copy", label: "Practice: copy only the questions", run: () => void practiceCopy() },
+      { id: "header", icon: "label", label: current?.header ? "Remove name, class and date" : "Add name, class and date", run: () => toggleHeader(useSettings.getState().name) },
+      { id: "word", icon: "export", label: "Save as a Word document (also for Google Docs)", run: () => void saveAsWord() },
       { id: "print", icon: "print", label: "Print or save as PDF", run: printPage },
       { id: "export", icon: "export", label: "Export page", run: () => void exportCurrent() },
       { id: "exportAll", icon: "export", label: "Export all pages (backup)", run: () => void exportEverything() },

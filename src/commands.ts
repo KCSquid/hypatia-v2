@@ -12,9 +12,11 @@ import {
   type KeyRecord,
   type SketchTool,
 } from "./editor/focus";
-import { KEYMAP, matches, type CommandId, type Scope } from "./keymap";
+import { KEYMAP, matches, type Binding, type CommandId, type Scope } from "./keymap";
 import type { DivisionBlock } from "./format/schema";
 import { isTooLong, MAX_DEGREE, parseDivision } from "./math/division";
+import { pickPictures } from "./pictures";
+import { isPractising, showNext, stopPractice } from "./practice";
 import * as nb from "./store/notebook";
 import { findLine, targetId, targets, type Target } from "./store/ops";
 import { stepTextSize } from "./store/settings";
@@ -98,6 +100,8 @@ export function run(command: CommandId, { target, event }: Ctx): boolean {
       return target?.kind === "line" ? (editor?.acceptSuggestion?.() ?? false) : false;
     case "line.deleteIfEmpty":
       if (!target || !editor?.isEmpty()) return false;
+      // Holding the key to empty the lines under a picture stops at it.
+      if (target.kind === "picture" && event.repeat) return true;
       if (target.kind === "line") nb.deleteLine(target.blockId, target.lineId);
       else nb.deleteBlock(target.blockId, focusId);
       return true;
@@ -149,6 +153,22 @@ export function run(command: CommandId, { target, event }: Ctx): boolean {
       return true;
     case "block.sketch":
       nb.addSketch(target);
+      return true;
+    case "block.picture":
+      pickPictures(target);
+      return true;
+    case "picture.view":
+      if (!editor?.picture) return false;
+      editor.picture.view();
+      return true;
+    case "picture.bigger":
+    case "picture.smaller":
+      if (!editor?.picture) return false;
+      editor.picture.resize(command === "picture.bigger" ? 1.25 : 0.8);
+      return true;
+    case "picture.done":
+      if (target?.kind !== "picture") return false;
+      nb.continueBelow(target.blockId);
       return true;
     case "sketch.pen":
     case "sketch.line":
@@ -216,6 +236,12 @@ export function run(command: CommandId, { target, event }: Ctx): boolean {
     case "app.textSmaller":
       stepTextSize(command === "app.textBigger" ? 1 : -1);
       return true;
+    case "practice.next":
+      showNext();
+      return true;
+    case "practice.done":
+      stopPractice();
+      return true;
     case "app.shortcuts":
       toggleShortcuts();
       return true;
@@ -226,6 +252,8 @@ function scopeMatches(scope: Scope, target: Target | null): boolean {
   switch (scope) {
     case "global":
       return true;
+    case "practice":
+      return isPractising();
     case "block":
       return target !== null;
     case "line":
@@ -235,6 +263,7 @@ function scopeMatches(scope: Scope, target: Target | null): boolean {
     case "divider":
     case "division":
     case "sketch":
+    case "picture":
       return target?.kind === scope;
   }
 }
@@ -272,10 +301,14 @@ export function handleKeyDown(event: KeyboardEvent): void {
 
   if (target && getEditor(targetId(target))?.onKey?.(event)) return consume();
 
+  // While work is covered nothing can be written, except in the title. A button
+  // of the bar that has the focus keeps its Space.
+  const practising = isPractising();
+  const busy = isTyping(event) || (event.target instanceof Element && event.target.closest(".add-bar, .menu"));
+  const allowed = (b: Binding) => b.command.startsWith("app.") || (!modalOpen && (practising ? b.scope === "practice" && !busy : true));
+
   // Most specific scope first, so e.g. Enter in a text block beats nothing.
-  const candidates = KEYMAP.filter(
-    (b) => (!modalOpen || b.command.startsWith("app.")) && scopeMatches(b.scope, target),
-  ).sort((a, b) => Number(a.scope === "global") - Number(b.scope === "global"));
+  const candidates = KEYMAP.filter((b) => allowed(b) && scopeMatches(b.scope, target)).sort((a, b) => Number(a.scope === "global") - Number(b.scope === "global"));
 
   for (const b of candidates) {
     if (b.fieldHandled && target?.kind === "line") continue;

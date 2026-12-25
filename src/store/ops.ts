@@ -3,18 +3,20 @@
  * keeping them pure makes them easy to test and impossible to apply to a
  * stale snapshot by accident (the store always passes its current state).
  */
-import { newId, type Block, type Line, type MathBlock, type SketchBlock, type SketchDrawing } from "../format/schema";
+import { newId, type Block, type Line, type MathBlock, type PictureBlock, type SketchBlock, type SketchDrawing } from "../format/schema";
 
 export type Dir = -1 | 1;
 
 /** Something the caret can sit in: a math line, a text block, a
- *  divider, a division table (which tracks its own cells) or a sketch. */
+ *  divider, a division table (which tracks its own cells), a sketch or a
+ *  picture. */
 export type Target =
   | { kind: "line"; blockId: string; lineId: string }
   | { kind: "text"; blockId: string }
   | { kind: "divider"; blockId: string }
   | { kind: "division"; blockId: string }
-  | { kind: "sketch"; blockId: string };
+  | { kind: "sketch"; blockId: string }
+  | { kind: "picture"; blockId: string };
 
 export const targetId = (t: Target): string => (t.kind === "line" ? t.lineId : t.blockId);
 
@@ -110,6 +112,57 @@ export function insertBlockAfterLine(blocks: Block[], blockId: string, lineId: s
       ? [{ ...host, lines: host.lines.slice(0, cut) }, block, { id: newId(), kind: "math", lines: rest }]
       : [b],
   );
+}
+
+const isBlankMath = (b: Block | undefined): b is MathBlock => b?.kind === "math" && b.lines.length === 1 && !b.lines[0].latex.trim();
+
+/** Puts pictures under where you are, or over it if nothing is written there,
+ *  and says where to go on writing: right under them. A number is the place in
+ *  the page they were dropped at, and then nothing else changes. */
+export function insertPictures(
+  blocks: Block[],
+  place: Target | number | null,
+  pictures: PictureBlock[],
+): { blocks: Block[]; land: string } {
+  const last = pictures[pictures.length - 1];
+  if (typeof place === "number") return { blocks: [...blocks.slice(0, place), ...pictures, ...blocks.slice(place)], land: last.id };
+
+  const end = blocks.length - 1;
+  const at = place ? blocks.findIndex((b) => b.id === place.blockId) : isBlankMath(blocks[end]) ? end : -1;
+  const host = blocks[at];
+  let next: Block[];
+  if (!host) next = [...blocks, ...pictures];
+  else {
+    let around: [Block[], Block[]] = host.kind === "text" && !host.text.trim() ? [[], [host]] : [[host], []];
+    if (host.kind === "math") {
+      const line = place?.kind === "line" ? host.lines.findIndex((l) => l.id === place.lineId) : 0;
+      const cut = line < 0 ? host.lines.length : host.lines[line].latex.trim() ? line + 1 : line;
+      const [over, under] = [host.lines.slice(0, cut), host.lines.slice(cut)];
+      around = !over.length ? [[], [host]] : !under.length ? [[host], []] : [[{ ...host, lines: over }], [{ id: newId(), kind: "math", lines: under }]];
+    }
+    next = [...blocks.slice(0, at), ...around[0], ...pictures, ...around[1], ...blocks.slice(at + 1)];
+  }
+  const below = next[next.indexOf(last) + 1];
+  if (below?.kind === "math") return { blocks: next, land: below.lines[0].id };
+  if (below && below === host) return { blocks: next, land: below.id };
+  const fresh = newMathBlock();
+  return { blocks: insertBlockAfter(next, last.id, fresh), land: fresh.lines[0].id };
+}
+
+export function setPicture(blocks: Block[], blockId: string, patch: Partial<Omit<PictureBlock, "id" | "kind">>): Block[] {
+  return mapBlock(blocks, blockId, (b) => (b.kind === "picture" ? { ...b, ...patch } : b));
+}
+
+/** Has a block start on a new page when printed, or no longer. From a line in
+ *  the middle of a block, what is under it becomes a block of its own. */
+export function toggleNewPage(blocks: Block[], target: Target): Block[] {
+  const host = blocks.find((b) => b.id === target.blockId);
+  const cut = target.kind === "line" && host?.kind === "math" ? host.lines.findIndex((l) => l.id === target.lineId) : 0;
+  if (host?.kind === "math" && cut > 0) {
+    const rest: MathBlock = { id: newId(), kind: "math", newPage: true, lines: host.lines.slice(cut) };
+    return blocks.flatMap((b) => (b === host ? [{ ...host, lines: host.lines.slice(0, cut) }, rest] : [b]));
+  }
+  return mapBlock(blocks, target.blockId, (b) => ({ ...b, newPage: b.newPage ? undefined : true }));
 }
 
 /** Removes a line; removes the whole block when it was the last line. */

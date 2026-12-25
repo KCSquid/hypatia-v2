@@ -104,7 +104,7 @@ describe("courses", () => {
   it("keeps the course of an imported page, but doesn't pin it", async () => {
     await nb.filePages([page().id], { course: "Math 12", pinned: true });
     const { json } = (await nb.exportCurrentJson())!;
-    expect(JSON.parse(json).version).toBe(5);
+    expect(JSON.parse(json).version).toBe(6);
     await nb.importJson(JSON.parse(json));
     expect(page().course).toBe("Math 12");
     expect(page().pinned).toBeUndefined();

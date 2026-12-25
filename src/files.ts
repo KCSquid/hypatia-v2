@@ -1,8 +1,8 @@
 import { exportAllJson, exportCurrentJson, importJson } from "./store/notebook";
 import { toast } from "./store/ui";
 
-function download(name: string, json: string) {
-  const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+export function download(name: string, file: Blob) {
+  const url = URL.createObjectURL(file);
   const a = document.createElement("a");
   a.href = url;
   a.download = name;
@@ -10,9 +10,11 @@ function download(name: string, json: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+const asJson = (json: string) => new Blob([json], { type: "application/json" });
+
 export async function exportCurrent() {
   const file = await exportCurrentJson();
-  if (file) download(file.name, file.json);
+  if (file) download(file.name, asJson(file.json));
 }
 
 /** When the last backup was, or the last time we asked for one. */
@@ -29,7 +31,7 @@ function noteBackup() {
 
 export async function exportEverything() {
   const file = await exportAllJson();
-  download(file.name, file.json);
+  download(file.name, asJson(file.json));
   noteBackup();
   if (file.unreadable) {
     const some = file.unreadable === 1 ? "1 page that can't be opened is" : `${file.unreadable} pages that can't be opened are`;
@@ -73,6 +75,13 @@ export function pickAndImport() {
     }
   };
   input.click();
+}
+
+/** Questions are kept whole on paper. One that takes most of a page isn't, or
+ *  it would leave the page before it half empty. */
+export function markLong() {
+  for (const block of document.querySelectorAll<HTMLElement>(".blocks > .block-math"))
+    block.toggleAttribute("data-long", block.offsetHeight > 600);
 }
 
 /** The browser's print dialog, which also saves PDFs. The print styles are at

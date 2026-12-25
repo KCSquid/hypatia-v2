@@ -11,7 +11,7 @@
  * the other.
  */
 import { coefficients } from "./division";
-import { cleanLatex, rawJson, readable, type MathJson } from "./engine";
+import { cleanLatex, rawJson, readable, splitTopLevelEquals, type MathJson } from "./engine";
 
 /** "step": doesn't follow from the line above. "equal": two things in the line
  *  itself aren't equal. */
@@ -760,4 +760,82 @@ export function checkSteps(lines: string[]): Mark[] {
   });
   settle();
   return marks;
+}
+
+// ---------------------------------------------------------------------------
+// Where a question starts
+// ---------------------------------------------------------------------------
+
+const isNumeric = (s: Statement): boolean => s.claims.every((c) => c.sides.every((side) => !side.vars.length));
+const lettersOf = (s: Statement): string[] => s.claims.flatMap((c) => c.sides.flatMap((side) => side.vars));
+const numbersIn = (latex: string): string[] => latex.match(/\d+(\.\d+)?/g) ?? [];
+
+/** Whether a line under finished working is something new. */
+function startsAnew(above: (Statement | null)[], line: Statement | null): boolean {
+  const last = above.at(-1);
+  if (!last || !line || line.goesOn || line.name !== null) return false;
+  const known = above.filter((s) => s !== null);
+  const result = last.claims.length === 1 ? last.claims[0].sides.at(-1)! : null;
+  const [first, ...more] = line.claims[0].sides;
+  if (!more.length) {
+    // An expression, under one that has been worked out.
+    const letters = known.flatMap(lettersOf);
+    const other = letters.length > 0 && first.vars.length > 0 && !first.vars.some((v) => letters.includes(v));
+    return result !== null && (last.goesOn || last.claims[0].sides.length > 1) && known.every((s) => s.goesOn || !isRelation(s)) && (other || compare(result, first) === "differs");
+  }
+  if (isNumeric(line)) {
+    // Sums, one under the other. One that uses an earlier result goes on.
+    const results = known.flatMap((s) => numbersIn(s.claims[0].sides.at(-1)!.latex));
+    return known.length === above.length && known.every((s) => isNumeric(s) && s.claims[0].sides.length > 1) && !numbersIn(line.latex).some((n) => results.includes(n));
+  }
+  if (last.goesOn || last.name !== null || !isRelation(last)) return false;
+  const [before, after] = [relationOf(last), relationOf(line)];
+  // "y = 2(5) + 1" works something out; nobody is asked that.
+  if (!isDone(before) || isSolved(after)) return false;
+  if (known.some((s) => isRelation(s) && !s.goesOn && follows(relationOf(s), after) === "follows")) return false;
+  const seen = new Set(known.flatMap(lettersOf));
+  if (before.vars.join() === after.vars.join()) return true;
+  // The slope that was found goes into the equation of the line.
+  const used = after.vars.length > 1 && numbersIn(result?.latex ?? "").some((n) => numbersIn(line.latex).includes(n));
+  return !used && !after.vars.some((v) => seen.has(v));
+}
+const isRelation = (s: Statement): boolean => s.name === null && s.claims[0].sides.length > 1;
+
+/** The lines of a block that are questions, by index: the first of every piece
+ *  of working. */
+export function questionLines(lines: string[]): number[] {
+  const out: number[] = [];
+  let above: (Statement | null)[] = [];
+  lines.forEach((line, index) => {
+    if (!cleanLatex(line) && !line.includes("\\text")) return void (above = []);
+    const statement = read(line);
+    if (!above.length || startsAnew(above, statement)) {
+      above = [];
+      out.push(index);
+    }
+    above.push(statement);
+  });
+  return out;
+}
+
+/** Whether a line is surely more of the same working as one above it, with a
+ *  table or graph between them. */
+export function continues(above: string, line: string, afterDivision: boolean): boolean {
+  const [a, b] = [read(above), read(line)];
+  if (!a || !b) return false;
+  const sides = (s: Statement) => s.claims.flatMap((c) => c.sides).filter((side) => side.vars.length);
+  if (sides(b).some((s) => sides(a).some((t) => compare(t, s) === "follows"))) return true;
+  if (!isRelation(a) || !isRelation(b) || a.goesOn || b.goesOn) return afterDivision && isRelation(b) && isIdentity(relationOf(b));
+  // Dividing is often checked with "dividend = divisor · quotient".
+  return isIdentity(relationOf(b)) ? afterDivision : follows(relationOf(a), relationOf(b)) === "follows";
+}
+
+/** "180 − 52 = 128" → "180 − 52": what was asked, if a line has only numbers and
+ *  its own answer. Null for any other line. */
+export function asked(line: string): string | null {
+  const statement = read(line);
+  if (!statement || statement.goesOn || statement.name !== null || statement.claims.length > 1) return null;
+  const [{ sign, sides }] = statement.claims;
+  if (sign !== "=" || sides.length < 2 || !isNumeric(statement)) return null;
+  return splitTopLevelEquals(line)[0].trim() || null;
 }

@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { PictureBlock } from "../format/schema";
 
 export interface Toast {
   id: number;
@@ -10,11 +11,15 @@ export interface Toast {
 /** What the course box is open for. */
 export type CourseTask = { file: string } | { rename: string };
 
+type ShownPicture = Pick<PictureBlock, "picture" | "w" | "h">;
+
 interface UI {
   palette: boolean;
   shortcuts: boolean;
   themes: boolean;
   course: CourseTask | null;
+  /** The picture shown as big as the window. */
+  picture: ShownPicture | null;
   toasts: Toast[];
 }
 
@@ -23,6 +28,7 @@ export const useUI = create<UI>(() => ({
   shortcuts: false,
   themes: false,
   course: null,
+  picture: null,
   toasts: [],
 }));
 
@@ -40,8 +46,8 @@ export function dismissToast(id: number): void {
 }
 
 /** One dialog at a time. */
-const CLOSED = { palette: false, shortcuts: false, themes: false, course: null };
-export const isDialogOpen = (s: UI): boolean => s.palette || s.shortcuts || s.themes || s.course !== null;
+const CLOSED = { palette: false, shortcuts: false, themes: false, course: null, picture: null };
+export const isDialogOpen = (s: UI): boolean => s.palette || s.shortcuts || s.themes || s.course !== null || s.picture !== null;
 
 export const openPalette = () => useUI.setState({ ...CLOSED, palette: true });
 export const closePalette = () => useUI.setState({ palette: false });
@@ -51,4 +57,6 @@ export const closeShortcuts = () => useUI.setState({ shortcuts: false });
 export const openThemes = () => useUI.setState({ ...CLOSED, themes: true });
 export const openCourse = (course: CourseTask) => useUI.setState({ ...CLOSED, course });
 export const closeCourse = () => useUI.setState({ course: null });
+export const openPicture = (picture: ShownPicture) => useUI.setState({ ...CLOSED, picture });
+export const closePicture = () => useUI.setState({ picture: null });
 export const closeThemes = () => useUI.setState({ themes: false });

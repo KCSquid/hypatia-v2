@@ -7,11 +7,11 @@ export function autoSize(ta: HTMLTextAreaElement): void {
 }
 
 /** Placing the caret in a text box, and telling where it is. */
-export const textCaret = (ta: HTMLTextAreaElement): Pick<EditorHandle, "focus" | "caret"> => ({
+export const textCaret = (ta: HTMLTextAreaElement | HTMLInputElement): Pick<EditorHandle, "focus" | "caret"> => ({
   focus(at) {
     ta.focus();
     const pos = at === "start" ? 0 : typeof at === "number" ? at : ta.value.length;
     ta.setSelectionRange(pos, pos);
   },
-  caret: () => ta.selectionEnd,
+  caret: () => ta.selectionEnd ?? "end",
 });

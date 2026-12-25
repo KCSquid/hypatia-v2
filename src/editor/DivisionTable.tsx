@@ -116,7 +116,7 @@ export const DivisionTable = memo(function DivisionTable({ block }: { block: Div
   const m = divisor.length - 1;
 
   return (
-    <div className="block block-division">
+    <div className="block block-division" data-new-page={block.newPage}>
       <div className="line">
         <div
           className={`division division-${method}`}

@@ -14,7 +14,7 @@ export function CourseTag() {
     <button
       type="button"
       className="course-tag"
-      title={course ? "Move to another course" : undefined}
+      title={course ? `${course}: move to another course` : "Add to a course"}
       onMouseDown={(e) => e.preventDefault()} // the caret stays in your line, and is there again after
       onClick={() => openCourse({ file: id })}
     >

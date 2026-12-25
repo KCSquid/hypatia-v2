@@ -591,7 +591,7 @@ export const Sketch = memo(function Sketch({ block }: { block: SketchBlock }) {
   );
 
   return (
-    <div className="block block-sketch">
+    <div className="block block-sketch" data-new-page={block.newPage}>
       <div className="line">
         <div ref={rootRef} className="sketch" data-target-id={blockId} data-tool={tool} data-full={full || undefined} tabIndex={0} role="group" aria-label="Graph">
           {full && (

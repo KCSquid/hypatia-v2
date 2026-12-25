@@ -3,31 +3,37 @@ import { z } from "zod";
 /** Current on-disk / in-DB data format. Bump FORMAT_VERSION and add a step in
  *  migrate.ts whenever this shape changes. */
 export const FORMAT_NAME = "hypatia";
-export const FORMAT_VERSION = 5;
-/** Older ones are the same shape with less in it, so they are read as-is: v4
- *  has no courses or pins, v3 also no subtitles, and v2 also no division and
+export const FORMAT_VERSION = 6;
+/** Older ones are the same shape with less in it, so they are read as-is: v5
+ *  has no pictures, headers or page breaks, v4 also no courses or pins, v3 also no subtitles, and v2 also no division and
  *  sketch blocks. */
-const READABLE_VERSIONS = z.union([z.literal(2), z.literal(3), z.literal(4), z.literal(FORMAT_VERSION)]);
+const READABLE_VERSIONS = z.union([z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(FORMAT_VERSION)]);
 
 export const lineSchema = z.object({
   id: z.string().min(1),
   latex: z.string(),
 });
 
-export const mathBlockSchema = z.object({
+const anyBlock = {
   id: z.string().min(1),
+  /** Printed at the top of a page. */
+  newPage: z.boolean().optional(),
+};
+
+export const mathBlockSchema = z.object({
+  ...anyBlock,
   kind: z.literal("math"),
   lines: z.array(lineSchema).min(1),
 });
 
 export const textBlockSchema = z.object({
-  id: z.string().min(1),
+  ...anyBlock,
   kind: z.literal("text"),
   text: z.string(),
 });
 
 export const dividerBlockSchema = z.object({
-  id: z.string().min(1),
+  ...anyBlock,
   kind: z.literal("divider"),
 });
 
@@ -37,7 +43,7 @@ const coefficients = z.array(z.string()).min(2);
  *  numbers ("-3", "1/2"). `cells` holds what the user typed, by cell key (see
  *  math/division.ts); blank cells are left out. */
 export const divisionBlockSchema = z.object({
-  id: z.string().min(1),
+  ...anyBlock,
   kind: z.literal("division"),
   method: z.enum(["synthetic", "long"]),
   variable: z.string().min(1),
@@ -87,7 +93,7 @@ const sketchNoteSchema = z.object({
  *  units; `xStep` and `yStep` are what one square is worth, as typed ("2",
  *  "pi/6"). Sketches from before the axes had numbers lack all three. */
 export const sketchBlockSchema = z.object({
-  id: z.string().min(1),
+  ...anyBlock,
   kind: z.literal("sketch"),
   strokes: z.array(strokeSchema),
   labels: z.array(sketchLabelSchema),
@@ -99,12 +105,24 @@ export const sketchBlockSchema = z.object({
   view: z.object({ x: z.number(), y: z.number(), zoom: z.number().positive() }).optional(),
 });
 
+/** A picture, by its name in store/pictures.ts. `w` and `h` are its size in
+ *  pixels, and `width` is how wide it is shown, if the page has the room. */
+export const pictureBlockSchema = z.object({
+  ...anyBlock,
+  kind: z.literal("picture"),
+  picture: z.string().min(1),
+  w: z.number().positive(),
+  h: z.number().positive(),
+  width: z.number().positive(),
+});
+
 export const blockSchema = z.discriminatedUnion("kind", [
   mathBlockSchema,
   textBlockSchema,
   dividerBlockSchema,
   divisionBlockSchema,
   sketchBlockSchema,
+  pictureBlockSchema,
 ]);
 
 export const pageSchema = z.object({
@@ -112,6 +130,8 @@ export const pageSchema = z.object({
   title: z.string(),
   /** A line under the title, like "4.2 #6. Factor fully". */
   subtitle: z.string().optional(),
+  /** Who handed it in, for what and when, as printed over the title. */
+  header: z.object({ name: z.string(), course: z.string(), date: z.string() }).optional(),
   /** The course it is filed under, by name. A course is nothing more than the
    *  pages that name it. */
   course: z.string().min(1).optional(),
@@ -122,16 +142,21 @@ export const pageSchema = z.object({
   blocks: z.array(blockSchema),
 });
 
+/** The pictures on the pages of a file, as data URLs by name. */
+const picturesSchema = z.record(z.string()).optional();
+
 export const fileSchema = z.union([
   z.object({
     format: z.literal(FORMAT_NAME),
     version: READABLE_VERSIONS,
     page: pageSchema,
+    pictures: picturesSchema,
   }),
   z.object({
     format: z.literal(FORMAT_NAME),
     version: READABLE_VERSIONS,
     pages: z.array(pageSchema),
+    pictures: picturesSchema,
   }),
 ]);
 
@@ -147,8 +172,10 @@ export type NoteColor = SketchNote["color"];
 export type SketchLabel = z.infer<typeof sketchLabelSchema>;
 export type SketchBlock = z.infer<typeof sketchBlockSchema>;
 export type SketchDrawing = Pick<SketchBlock, "strokes" | "labels" | "notes" | "xStep" | "yStep">;
+export type PictureBlock = z.infer<typeof pictureBlockSchema>;
 export type Block = z.infer<typeof blockSchema>;
 export type Page = z.infer<typeof pageSchema>;
+export type PageHeader = NonNullable<Page["header"]>;
 /** Where a page is kept, as opposed to what is on it. */
 export type Filing = Pick<Page, "course" | "pinned">;
 export type HypatiaFile = z.infer<typeof fileSchema>;

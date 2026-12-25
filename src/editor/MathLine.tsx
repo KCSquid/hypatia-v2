@@ -7,6 +7,7 @@ import { addLineAfter, endRun, navigate, pasteLines, setLineLatex } from "../sto
 import { useSettings } from "../store/settings";
 import type { Mark } from "../math/steps";
 import { toast } from "../store/ui";
+import { measure } from "./fit";
 import { finishTransfer, registerEditor, type Caret } from "./focus";
 import { LineMenu } from "./LineMenu";
 import { createField, PLACEHOLDER, type Field } from "./mathField";
@@ -28,16 +29,6 @@ const MEANING = {
   step: "This doesn't follow from the line above",
   equal: "Something in this line isn't equal",
 };
-
-/** Tells the styles how wide the math is for its text size, so that a line
- *  that is too long for the page gets smaller until it fits. */
-function measure(host: HTMLElement) {
-  const el = host.firstElementChild;
-  const math = (el?.shadowRoot ?? el)?.querySelector(".ML__latex");
-  if (!el || !math) return;
-  const ems = math.getBoundingClientRect().width / parseFloat(getComputedStyle(el).fontSize);
-  if (ems > 0) host.style.setProperty("--ems", (ems + 0.6).toFixed(2));
-}
 
 /**
  * One line of math. The <math-field> is created imperatively and owned by

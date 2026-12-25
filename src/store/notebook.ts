@@ -16,12 +16,13 @@
  *   can't be saved is never swapped for another one.
  */
 import { create } from "zustand";
-import { exportAll, exportPage, migrate, MigrationError, withFreshIds } from "../format/migrate";
+import { exportAll, exportPage, migrate, MigrationError, picturesIn, withFreshIds } from "../format/migrate";
 import { SQUARE } from "../editor/strokes";
-import { newId, pageSchema, type Block, type DivisionBlock, type Filing, type Line, type Page, type SketchBlock, type SketchDrawing } from "../format/schema";
-import { getEditor, requestFocus, requestFull, settleEditor, type Caret } from "../editor/focus";
+import { newId, pageSchema, type Block, type DivisionBlock, type Filing, type Line, type Page, type PageHeader, type PictureBlock, type SketchBlock, type SketchDrawing } from "../format/schema";
+import { activeTargetId, getEditor, requestFocus, requestFull, settleEditor, type Caret } from "../editor/focus";
 import { db, loadAllPages } from "./db";
 import * as ops from "./ops";
+import { packPictures, unpackPictures } from "./pictures";
 import { toast } from "./ui";
 
 export interface PageMeta {
@@ -36,7 +37,7 @@ export interface PageMeta {
 export type SaveStatus = "saved" | "saving" | "unsaved" | "error";
 
 /** What undo brings back. */
-type Doc = Pick<Page, "title" | "subtitle" | "blocks">;
+type Doc = Pick<Page, "title" | "subtitle" | "header" | "blocks">;
 
 interface Place {
   id: string;
@@ -231,7 +232,7 @@ function askToPersist() {
 /** What is on a page, for telling whether two are the same. Leaves out ids,
  *  dates, where it is filed and where a graph was last looked at. */
 function contents(page: Page): string {
-  return JSON.stringify([page.title, page.subtitle ?? "", page.blocks], (key, value: unknown) =>
+  return JSON.stringify([page.title, page.subtitle ?? "", page.header, page.blocks], (key, value: unknown) =>
     key === "id" || key === "view" ? undefined : value,
   );
 }
@@ -301,7 +302,7 @@ function put(patch: Partial<Doc>, more: Partial<NotebookState> = {}) {
   changed();
 }
 
-const docOf = ({ title, subtitle, blocks }: Page): Doc => ({ title, subtitle, blocks });
+const docOf = ({ title, subtitle, header, blocks }: Page): Doc => ({ title, subtitle, header, blocks });
 const push = (step: Step) => ({ undo: [...get().undo, step].slice(-UNDO_LIMIT), redo: [] });
 
 /** Adds, moves or deletes lines or blocks. Returns whether anything changed. */
@@ -403,6 +404,34 @@ export function setSubtitle(subtitle: string, from?: Caret) {
   const old = page?.subtitle ?? "";
   if (!page || old === subtitle) return;
   typed({ subtitle: subtitle || undefined }, subtitle.length >= old.length, "subtitle", from);
+}
+
+export type HeaderField = keyof PageHeader;
+export const HEADER_FIELDS: HeaderField[] = ["name", "course", "date"];
+/** What the focus knows a field by. */
+export const headerId = (field: HeaderField) => `header.${field}`;
+const isHeading = (id: string) => ["title", "subtitle", ...HEADER_FIELDS.map(headerId)].includes(id);
+
+export function setHeader(field: HeaderField, value: string, from?: Caret) {
+  const old = get().page?.header;
+  if (!old || old[field] === value) return;
+  typed({ header: { ...old, [field]: value } }, value.length >= old[field].length, headerId(field), from);
+}
+
+/** Puts name, class and date over the title, filled in as far as they are
+ *  known, or takes them away. */
+export function toggleHeader(name: string) {
+  settleEditor();
+  const { page } = get();
+  if (!page) return;
+  endRun();
+  const header = page.header
+    ? undefined
+    : { name, course: page.course ?? "", date: new Date().toLocaleDateString(undefined, { dateStyle: "long" }) };
+  const id = activeTargetId();
+  put({ header }, push({ doc: docOf(page), before: id ? { id, at: getEditor(id)?.caret?.() ?? "end" } : null, after: null, target: null }));
+  const blank = header && HEADER_FIELDS.find((f) => !header[f]);
+  if (blank) land(headerId(blank));
 }
 
 // ---------------------------------------------------------------------------
@@ -543,6 +572,30 @@ export function addSketch(target: ops.Target | null) {
   land(block.id);
 }
 
+/** Adds pictures that are stored already (see ops.insertPictures). */
+export function addPictures(place: ops.Target | number | null, pictures: Omit<PictureBlock, "id" | "kind">[]) {
+  settleEditor();
+  const added = pictures.map((p): PictureBlock => ({ id: newId(), kind: "picture", ...p }));
+  let to: string | null = null;
+  const did = change((b) => {
+    const next = ops.insertPictures(b, place, added);
+    to = next.land;
+    return next.blocks;
+  }, activeTargetId());
+  land(to, "start", did);
+}
+
+/** Another size for a picture, or the picture turned. */
+export function setPicture(blockId: string, patch: Partial<Omit<PictureBlock, "id" | "kind">>) {
+  const { page } = get();
+  const old = blockOf(blockId, "picture");
+  if (!page || !old || contentsOf({ ...old, ...patch }) === contentsOf(old)) return;
+  endRun();
+  const place: Place = { id: blockId, at: "end" };
+  put({ blocks: ops.setPicture(page.blocks, blockId, patch) }, push({ doc: docOf(page), before: place, after: place, target: blockId }));
+}
+const contentsOf = (b: PictureBlock) => [b.picture, b.width].join();
+
 /** Moves on from a finished block: to the math below it, or to a new line. */
 export function continueBelow(blockId: string) {
   const all = blocks();
@@ -565,6 +618,11 @@ export function deleteBlock(blockId: string, focusBefore: string | null) {
 export function moveBlock(blockId: string, dir: ops.Dir, keepFocus: string | null) {
   const did = change((b) => ops.moveBlock(b, blockId, dir), keepFocus);
   land(keepFocus, "end", did);
+}
+
+export function toggleNewPage(target: ops.Target) {
+  const id = ops.targetId(target);
+  land(id, "end", change((b) => ops.toggleNewPage(b, target), id));
 }
 
 export function moveLine(blockId: string, lineId: string, dir: ops.Dir) {
@@ -600,7 +658,7 @@ function travel(from: "undo" | "redo", only?: string): boolean {
   put({ ...step.doc, blocks: next }, { [from]: s[from].slice(0, -1), [to]: [...s[to], { ...step, doc: docOf(s.page) }] });
   refill(s.page.blocks, next);
   const place = from === "undo" ? step.before : step.after;
-  if (place && (["title", "subtitle"].includes(place.id) || ops.targets(next).some((t) => ops.targetId(t) === place.id))) {
+  if (place && ((isHeading(place.id) && (step.doc.header || !place.id.startsWith("header."))) || ops.targets(next).some((t) => ops.targetId(t) === place.id))) {
     requestFocus(place.id, place.at);
   }
   return true;
@@ -736,13 +794,19 @@ export async function openPage(id: string): Promise<void> {
 
 /** A new page goes in the course of the one you are on, unless told where. */
 export async function createPage(course = get().page?.course): Promise<void> {
+  await addPage({ course }, "title");
+}
+
+/** Makes a page and opens it, with the caret in `focus`. */
+export async function addPage(given: Partial<Page>, focus: string | null): Promise<boolean> {
   const turn = ++opening;
-  if (!(await leave())) return;
-  const page: Page = { ...blankPage(), course };
-  if (!(await attempt("make a page", () => db.pages.put(page)))) return;
+  if (!(await leave())) return false;
+  const page: Page = { ...blankPage(), ...given };
+  if (!(await attempt("make a page", () => db.pages.put(page)))) return false;
   set({ pages: withMeta([metaOf(page)]) });
   announce([page]);
-  if (turn === opening && (await swap(page))) requestFocus("title");
+  if (turn === opening && (await swap(page)) && focus) requestFocus(focus);
+  return true;
 }
 
 /** Opens a page with the caret in one of its lines or blocks. */
@@ -890,6 +954,7 @@ export async function importJson(json: unknown, fileName = "file"): Promise<numb
       ids.add(page.id);
       return [isBackup ? page : { ...page, pinned: undefined, updatedAt: now - i }];
     });
+    await unpackPictures(picturesIn(json));
     await db.pages.bulkPut(added);
   });
   if (!done) return 0;
@@ -912,13 +977,16 @@ export async function importJson(json: unknown, fileName = "file"): Promise<numb
   return added.length;
 }
 
+/** A page's title as the name of a file. */
+export const slugOf = (page: { title: string }): string =>
+  (page.title || "untitled").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "untitled";
+
 export async function exportCurrentJson(): Promise<{ name: string; json: string } | null> {
   settleEditor();
   await flush();
   const page = get().page;
   if (!page) return null;
-  const slug = (page.title || "untitled").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
-  return { name: `${slug || "untitled"}.hypatia.json`, json: JSON.stringify(exportPage(page), null, 2) };
+  return { name: `${slugOf(page)}.hypatia.json`, json: JSON.stringify(exportPage(page, await packPictures(page)), null, 2) };
 }
 
 /** Every page, as on screen for the open one. Pages that can't be read are put
@@ -929,7 +997,7 @@ export async function exportAllJson(): Promise<{ name: string; json: string; unr
   const { pages, unreadable } = await loadAllPages();
   const { page: open } = get();
   const all = open ? [open, ...pages.filter((p) => p.id !== open.id)] : pages;
-  const file = { ...exportAll(all), ...(unreadable.length ? { unreadable } : {}) };
+  const file = { ...exportAll(all, await packPictures([all, unreadable])), ...(unreadable.length ? { unreadable } : {}) };
   return { name: `hypatia-backup-${localDate()}.json`, json: JSON.stringify(file, null, 2), unreadable: unreadable.length };
 }
 

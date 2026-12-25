@@ -143,7 +143,7 @@ function isObject(x: unknown): x is Record<string, unknown> {
 }
 
 /**
- * Turns any supported Hypatia export (v0, v1, a v2 to v5 page or backup, or a
+ * Turns any supported Hypatia export (v0, v1, a v2 to v6 page or backup, or a
  * JSON array of any of those) into a list of current pages.
  *
  * v2 and later pages keep their ids; pages from older formats get fresh UUIDs for the
@@ -170,6 +170,18 @@ export function migrate(json: unknown, now: number = Date.now()): Page[] {
   throw new MigrationError("This file is not a Hypatia export (no blocks or rows found).");
 }
 
+const PICTURE = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+=*$/;
+
+/** The pictures that come with an export, as data URLs by name. Ones that
+ *  aren't pictures are left out. */
+export function picturesIn(json: unknown): Record<string, string> {
+  if (Array.isArray(json)) return Object.assign({}, ...json.map(picturesIn)) as Record<string, string>;
+  if (!isObject(json) || !isObject(json.pictures)) return {};
+  return Object.fromEntries(
+    Object.entries(json.pictures).filter((p): p is [string, string] => typeof p[1] === "string" && PICTURE.test(p[1])),
+  );
+}
+
 /** Gives a page and all its blocks and lines new ids (used when importing a
  *  page whose id already exists). */
 export function withFreshIds(page: Page): Page {
@@ -184,10 +196,12 @@ export function withFreshIds(page: Page): Page {
   };
 }
 
-export function exportPage(page: Page): HypatiaFile {
-  return { format: FORMAT_NAME, version: FORMAT_VERSION, page };
+const withPictures = (pictures: Record<string, string>) => (Object.keys(pictures).length ? { pictures } : {});
+
+export function exportPage(page: Page, pictures: Record<string, string> = {}): HypatiaFile {
+  return { format: FORMAT_NAME, version: FORMAT_VERSION, page, ...withPictures(pictures) };
 }
 
-export function exportAll(pages: Page[]): HypatiaFile {
-  return { format: FORMAT_NAME, version: FORMAT_VERSION, pages };
+export function exportAll(pages: Page[], pictures: Record<string, string> = {}): HypatiaFile {
+  return { format: FORMAT_NAME, version: FORMAT_VERSION, pages, ...withPictures(pictures) };
 }

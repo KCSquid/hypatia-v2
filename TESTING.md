@@ -162,6 +162,42 @@ s.page.blocks.map(b => b.kind === "math" ? b.lines.map(l => l.latex) : b.kind)
    `x^2+4`) or words. **Enter** opens the page with the caret in that line, and
    the line in view, also far down a long page and on the page you are on.
 
+9. Copy part of the screen (Windows: **Win+Shift+S**) and press **Ctrl+V** on an
+   empty line: the picture is there, with the caret on the line under it. On a line
+   with math the picture goes under it. **Ctrl+Z** takes it back.
+10. Drop a photo on the page: a bar shows where it lands. Drag its corner, or use
+   **=** and **-**, to size it. **Space** or a double-click shows it larger, and
+   **Esc** closes that. ⋯ → Turn turns it.
+11. Back up, delete the page and restore the backup: the pictures are back too.
+12. Copy cells from Excel or words from Word: they paste as text, not as a picture.
+
+### Practising
+
+1. **Practice** (top right) → Cover the work: the first line of each block and the
+   text stay, the rest is covered. "180 − 52 = 128" shows only "180 − 52".
+2. **Space** shows the next step. Click a covered line in another question: its first
+   covered step shows, and Space goes on from there. Nothing can be typed.
+3. Show all, Cover again, and **Esc** or Done: everything is back and can be edited.
+4. Print while it is covered: what is covered is blank, to be written in. After Done
+   you can type in every line again.
+5. Practice → Copy only the questions: a new page "… (practice)" in the same course,
+   an empty line under each question, graphs empty. The page itself is unchanged.
+
+### Handing in
+
+1. **Hand in** (top right) → Add name, class and date: the class is the page's
+   course, and the caret is in the name. Next time the name is filled in. **Ctrl+Z**
+   takes the header away. A field that is left empty isn't printed.
+2. Print a page with several questions, each with a text block over it: no question
+   is cut in two, and the text stays with its question.
+3. A line's ⋯ → Print from here on a new page: a dashed "New page" line shows, and
+   the print starts a page there. The same menu takes it away.
+4. Hand in → Save as a Word document. In Word: math can be clicked and edited,
+   and graphs, tables and photos are pictures. Upload it to Google Drive and
+   open it with Google Docs: the same.
+5. A line's ⋯ → Copy as a picture, and paste it in Google Docs. ⋯ → Copy for Word,
+   and paste it in Word with Keep Text Only: it becomes an equation.
+
 ## 5. Looks
 
 1. Sidebar → Theme: every pick shows on the page at once. **Esc** or a click
@@ -173,7 +209,7 @@ s.page.blocks.map(b => b.kind === "math" ? b.lines.map(l => l.latex) : b.kind)
    not of the app around it.
 4. Hide the sidebar: the angle unit shows at the top right, and a click switches it.
 5. Ctrl+K → Print or save as PDF, from a dark theme, with fractions, a table
-   and a graph: only the page, black on white, with every line in it.
+   a graph and a picture: only the page, black on white, with every line in it.
 6. Add, move and delete blocks: the others slide into place. Type fast across
    an **Enter**: no letter is lost. Open a graph and start drawing at once: the
    line is where you drew it.
@@ -193,3 +229,4 @@ s.page.blocks.map(b => b.kind === "math" ? b.lines.map(l => l.latex) : b.kind)
    when you open a page, press × or tap beside it.
 2. Tap a line: the math keyboard opens, and the line stays in view above it.
    Its Enter key makes a new line. Tap the answer after `=` to accept it.
+3. Tap Picture: you can take a photo or choose one. It is the right way up.

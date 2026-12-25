@@ -65,6 +65,12 @@ export interface EditorHandle {
     step(dir: 1 | -1): boolean;
     moveRow(dir: 1 | -1): boolean;
   };
+  /** Pictures only. */
+  picture?: {
+    resize(by: number): void;
+    /** Opens it as big as the window. */
+    view(): void;
+  };
   /** Sketches only. */
   sketch?: {
     setTool(tool: SketchTool): void;

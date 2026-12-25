@@ -556,7 +556,9 @@ export function createTextEditor(root: HTMLElement, id: string, initial: string,
   document.addEventListener("selectionchange", onSelection, { signal });
   render();
   observer.observe(root);
-  void document.fonts?.ready.then(() => root.isConnected && seatAll());
+  // The fonts for math are only fetched when there is some, so it is often
+  // measured before it has them.
+  document.fonts?.addEventListener("loadingdone", seatAll, { signal });
 
   return {
     /** Math takes the focus a moment later. */

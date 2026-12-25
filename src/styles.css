@@ -188,8 +188,17 @@ kbd {
   white-space: nowrap;
 }
 
-.angle-tag {
+.topbar-menus {
+  display: flex;
   margin-left: auto;
+}
+
+.menu-host .course-tag[aria-expanded="true"] {
+  background: var(--tint);
+  color: var(--fg);
+}
+
+.angle-tag {
   padding: 6px 16px;
   border-radius: 20px;
   background: var(--tint);
@@ -566,6 +575,39 @@ button.setting:hover > span:first-child {
   padding: var(--s2) 28px 170px;
 }
 
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--s5);
+  margin-bottom: 10px;
+  font-size: calc(14px * var(--text-scale));
+}
+
+.page-header label {
+  display: flex;
+  gap: var(--s2);
+  max-width: 100%;
+}
+
+.page-header label > span {
+  color: var(--muted);
+}
+
+.page-header input {
+  field-sizing: content;
+  min-width: 28px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+}
+
+.page-header input::placeholder {
+  color: var(--faint);
+  opacity: 1;
+}
+
 .title,
 .subtitle {
   display: block;
@@ -669,7 +711,7 @@ button.setting:hover > span:first-child {
   margin-left: -4px; /* MathLive's own inset, so math lines up with text */
 }
 
-/* --ems is how wide the math is in its own text size (see MathLine.tsx). */
+/* --ems is how wide the math is in its own text size (see fit.ts). */
 math-field,
 .line-still {
   --fits: calc((100cqw - 4px) / var(--ems, 1));
@@ -961,6 +1003,7 @@ math-field::part(content) {
   height: 48px;
   padding: 0 20px 0 16px;
   border-radius: 24px;
+  white-space: nowrap;
 }
 
 .add-bar button:hover {
@@ -969,6 +1012,54 @@ math-field::part(content) {
 
 .add-bar .icon {
   color: var(--muted);
+}
+
+.add-bar button:disabled {
+  opacity: 0.45;
+  background: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* ---------- Practice: work that is covered (see covers.ts) ---------- */
+
+.page[data-practice] .line {
+  cursor: default;
+  scroll-margin: 80px 0 120px;
+}
+
+.line[data-covered] > * {
+  visibility: hidden;
+}
+
+.line[data-covered]::after {
+  content: "";
+  position: absolute;
+  inset: 4px var(--gutter);
+  border-radius: var(--r1);
+  background: var(--tint);
+}
+
+.line[data-covered="end"]::after {
+  left: calc(var(--gutter) + var(--asked) + 12px);
+}
+
+.line[data-covered] > .asked {
+  visibility: visible;
+  position: absolute;
+  left: var(--gutter);
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  font-size: var(--text-math);
+  white-space: nowrap;
 }
 
 /* ---------- Division tables: one grid, column 1 for the divisor. ---------- */
@@ -1298,6 +1389,148 @@ math-field::part(content) {
 .block-sketch .line:hover .sketch-open-hint,
 .block-sketch .line:focus-within .sketch-open-hint {
   translate: -44px;
+}
+
+/* ---------- Pictures ---------- */
+
+.block-picture > .line {
+  cursor: default;
+  padding-block: 6px;
+}
+
+.block-picture .row-actions {
+  top: 8px;
+  transform: none;
+}
+
+/* White, as the paper most of them are drawn on: in the dark, black lines on
+   nothing can't be seen. */
+.picture {
+  position: relative;
+  max-width: 100%;
+  border-radius: var(--r1);
+  background: #fff;
+  box-shadow: var(--shadow-soft);
+}
+
+.picture:focus {
+  outline: 2px solid var(--strong);
+  outline-offset: 2px;
+}
+
+.picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.picture p {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: var(--s2);
+  text-align: center;
+  color: #555;
+}
+
+.picture-corner {
+  position: absolute;
+  right: -10px;
+  bottom: -10px;
+  width: 32px;
+  height: 32px;
+  cursor: nwse-resize;
+  touch-action: none;
+  opacity: 0;
+  transition: opacity 0.2s ease-out;
+}
+
+.picture-corner::before {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px #fff, 0 1px 4px rgb(0 0 0 / 0.4);
+}
+
+.picture:hover .picture-corner,
+.picture:focus .picture-corner {
+  opacity: 1;
+}
+
+.picture-view {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: var(--s5);
+  border: 0;
+  background: none;
+  cursor: zoom-out;
+}
+
+.picture-view[open] {
+  display: grid;
+  place-items: center;
+  animation: appear 0.25s ease-out;
+}
+
+.picture-view::backdrop {
+  background: rgb(0 0 0 / 0.75);
+}
+
+.picture-view img {
+  max-width: calc(100vw - 2 * var(--s5));
+  max-height: calc(100dvh - 2 * var(--s5));
+  border-radius: var(--r1);
+  background: #fff;
+}
+
+/* Where a new sheet of paper starts. */
+.block[data-new-page] {
+  position: relative;
+  margin-top: 26px;
+}
+
+.block[data-new-page]::before {
+  content: "New page";
+  position: absolute;
+  left: var(--gutter);
+  right: var(--gutter);
+  top: -24px;
+  padding-bottom: 1px;
+  border-bottom: 2px dashed var(--line);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
+}
+
+/* Where a dragged picture will land. */
+.block[data-drop] {
+  position: relative;
+}
+
+.block[data-drop]::after {
+  content: "";
+  position: absolute;
+  left: var(--gutter);
+  right: var(--gutter);
+  bottom: -2px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.block[data-drop="before"]::after {
+  top: -2px;
+  bottom: auto;
 }
 
 /* Sticky notes: paper colours are the same in both themes. */
@@ -2279,16 +2512,22 @@ math-field::part(content) {
   }
 }
 
-/* Not enough width for icons beside their names. */
-@media (max-width: 560px) {
+/* Not enough width for icons beside their names, next to the sidebar. */
+@media (max-width: 900px) {
   .add-bar button {
     flex-direction: column;
     justify-content: center;
     gap: 2px;
     height: 56px;
-    min-width: 74px;
-    padding: 0 var(--s2);
+    min-width: min(74px, (100vw - 46px) / 5);
+    padding: 0 var(--s1);
     font-size: 13px;
+  }
+}
+
+@media (max-width: 560px) {
+  .topbar .course-tag > span {
+    display: none;
   }
 
   .menu {
@@ -2373,10 +2612,42 @@ math-field::part(content) {
   .doubt,
   .line > kbd,
   .sketch-open-hint,
+  .picture-corner,
   .sketch-rail,
   .sketch-above,
   .sketch-above-show {
     display: none !important;
+  }
+
+  /* A question isn't cut in two, and what is said or shown over it stays with
+     it. */
+  .blocks {
+    display: block;
+  }
+
+  .block {
+    margin-bottom: 6px;
+  }
+
+  .block-math:not([data-long]) {
+    break-inside: avoid;
+  }
+
+  .block-text:has(+ .block:not([data-new-page])),
+  .block-picture:has(+ .block-math:not([data-new-page])) {
+    break-after: avoid;
+  }
+
+  .block[data-new-page] {
+    margin-top: 0;
+    break-before: page;
+  }
+
+  /* What is covered stays blank, to be written in. */
+  .line[data-covered]::after,
+  .block[data-new-page]::before,
+  .page-header label:has(:placeholder-shown) {
+    display: none;
   }
 
   /* The width it has on screen, which sticky notes are placed for. */
@@ -2387,6 +2658,7 @@ math-field::part(content) {
     /* Fraction bars and table rules are painted as backgrounds, which
        browsers leave out by default. */
     print-color-adjust: exact;
+    caret-color: transparent;
   }
 
   *,
@@ -2436,7 +2708,8 @@ math-field::part(content) {
 
   .line,
   .block-division,
-  .block-sketch {
+  .block-sketch,
+  .block-picture {
     break-inside: avoid;
   }
 

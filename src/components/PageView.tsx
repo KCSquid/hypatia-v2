@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { runFromButton } from "../commands";
 import { BlockView } from "../editor/Blocks";
+import { useCovers } from "../editor/covers";
 import { registerEditor, requestFocus, type Caret } from "../editor/focus";
 import { Icon } from "../editor/Icon";
 import { autoSize, textCaret } from "../editor/textarea";
@@ -8,6 +9,7 @@ import { shortcutText } from "../keymap";
 import { animate } from "../motion";
 import { addBlockAfter, setSubtitle, setTitle, useNotebook } from "../store/notebook";
 import { Glide } from "./Glide";
+import { PageHeader } from "./PageHeader";
 
 function focusFirstBlock() {
   const first = useNotebook.getState().page?.blocks[0];
@@ -57,6 +59,7 @@ function Heading({ id, value, placeholder, label, onChange }: { id: "title" | "s
         const up = e.key === "ArrowUp" && (oneRow || end === 0);
         if (down && id === "title") requestFocus("subtitle");
         else if (up && id === "subtitle") requestFocus("title");
+        else if (up && useNotebook.getState().page?.header) requestFocus("header.name");
         else if (e.key === "Enter" || down) focusFirstBlock();
         else return;
         e.preventDefault();
@@ -75,10 +78,12 @@ export function PageView() {
   useLayoutEffect(() => {
     if (ref.current) animate(ref.current, { opacity: 0, translate: "0 12px" }, 480);
   }, [pageId]);
+  useCovers(ref);
   if (!blocks || !pageId) return null;
 
   return (
     <article ref={ref} className="page">
+      <PageHeader />
       <Heading id="title" value={title} placeholder="Untitled" label="Page title" onChange={setTitle} />
       <Heading id="subtitle" value={subtitle} placeholder="Add a subtitle" label="Page subtitle" onChange={setSubtitle} />
       {/* Remounted from the store only when a page is opened. */}
@@ -95,6 +100,7 @@ const ADD = [
   { command: "block.newMath", icon: "math", label: "Math" },
   { command: "block.newText", icon: "text", label: "Text" },
   { command: "block.sketch", icon: "graph", label: "Graph" },
+  { command: "block.picture", icon: "picture", label: "Picture" },
   { command: "block.divider", icon: "divider", label: "Divider" },
 ] as const;
 
